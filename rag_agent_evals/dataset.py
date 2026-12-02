@@ -4,12 +4,13 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List
 
+from rag_agent_evals.schemas import validate_dataset
+
 
 def load_dataset(path: str | Path) -> List[Dict[str, Any]]:
     with open(path, "r", encoding="utf-8") as handle:
         payload = json.load(handle)
-    if not isinstance(payload, list):
-        raise ValueError(f"Dataset at {path} must be a JSON list of objects")
+    validate_dataset(payload, path=str(path))
     return payload
 
 

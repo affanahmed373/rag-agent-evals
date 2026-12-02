@@ -1,0 +1,65 @@
+from __future__ import annotations
+
+from typing import Any
+
+REQUIRED_ITEM_FIELDS = ("id", "question")
+DIFFICULTIES = frozenset({"easy", "medium", "hard"})
+
+# Filled by the runner from the answer text. Not model opinions.
+DETERMINISTIC_METRICS = ("facts_coverage", "exact_match", "passed")
+
+# Names from data/rubric.yaml. A later judge may fill these. This phase does not.
+JUDGE_METRICS = (
+    "correctness",
+    "groundedness",
+    "completeness",
+    "helpfulness",
+    "tone",
+)
+
+
+def validate_dataset(payload: Any, *, path: str = "dataset") -> None:
+    """Raise ValueError when a golden file does not match the eval item contract."""
+    if not isinstance(payload, list):
+        raise ValueError(f"Dataset at {path} must be a JSON list of objects")
+
+    seen: set[str] = set()
+    for index, item in enumerate(payload):
+        label = f"{path}[{index}]"
+        if not isinstance(item, dict):
+            raise ValueError(f"{label} must be an object")
+        _require_text(item, "id", label)
+        _require_text(item, "question", label)
+        item_id = item["id"]
+        if item_id in seen:
+            raise ValueError(f"Duplicate dataset id {item_id!r} at {label}")
+        seen.add(item_id)
+        _optional_text(item, "expected_answer", label)
+        _optional_text(item, "source_type", label)
+        _optional_texts(item, "required_facts", label)
+        _optional_texts(item, "source_ids", label)
+        if "difficulty" in item and item["difficulty"] is not None:
+            if item["difficulty"] not in DIFFICULTIES:
+                allowed = ", ".join(sorted(DIFFICULTIES))
+                raise ValueError(f"{label}.difficulty must be one of: {allowed}")
+
+
+def _require_text(item: dict, field: str, label: str) -> None:
+    value = item.get(field)
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{label}.{field} must be a non-empty string")
+
+
+def _optional_text(item: dict, field: str, label: str) -> None:
+    if field not in item or item[field] is None:
+        return
+    if not isinstance(item[field], str):
+        raise ValueError(f"{label}.{field} must be a string")
+
+
+def _optional_texts(item: dict, field: str, label: str) -> None:
+    if field not in item or item[field] is None:
+        return
+    values = item[field]
+    if not isinstance(values, list) or any(not isinstance(value, str) or not value.strip() for value in values):
+        raise ValueError(f"{label}.{field} must be a list of non-empty strings")

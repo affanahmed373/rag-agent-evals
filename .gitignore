@@ -5,4 +5,5 @@ __pycache__/
 *.json
 !data/golden_qa.json
 !data/rubric.yaml
+!data/spice_shop_golden_qa.json
 results*.json

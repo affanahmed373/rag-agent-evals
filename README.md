@@ -42,10 +42,15 @@ rag-agent-evals/
 ├─ requirements.txt
 ├─ data/
 │  ├─ golden_qa.json
+│  ├─ spice_shop_golden_qa.json
 │  └─ rubric.yaml
+├─ IMPLEMENTATION_PLAN.md
 ├─ rag_agent_evals/
 │  ├─ __init__.py
-│  └─ dataset.py
+│  ├─ dataset.py
+│  ├─ schemas.py
+│  └─ scoring.py
+├─ tests/
 └─ scripts/
    └─ run_eval.py
 ```
@@ -81,6 +86,16 @@ python3 scripts/run_eval.py \
   --output cloud_eval_report.json
 ```
 
+## Spice shop invoices
+
+The same runner scores `spice-shop-invoice-agent` through its Python API. Answers come from the demo bills in SQLite, so the expected prices and totals are exact and the run does not call Gemini.
+
+```bash
+python scripts/run_eval.py --agent spice-shop --spice-shop-root ../spice-shop-invoice-agent
+```
+
+The golden set is `data/spice_shop_golden_qa.json`. A row passes only when `expected_answer` appears in the reply. Run this with the spice shop's dependencies installed (`pdfplumber`, `pydantic`, and the rest of that project).
+
 ## What is evaluated
 
 The dataset is built around the multi-cloud retail agent's core domains:
@@ -102,9 +117,15 @@ Each item includes:
 
 ## Metrics
 
-`scripts/run_eval.py` scores **facts coverage**: it checks whether each item's required facts appear in the agent's answer, marks a row as passed at 0.75 or above, and writes `results.json`. It calls a running agent. This repository has no saved run, so no score is published here.
+`scripts/run_eval.py` scores **facts coverage**: it checks whether each item's required facts appear in the agent's answer, marks a retail row as passed at 0.75 or above, and writes `results.json` with `passed` and `pass_rate`. It calls a running agent. This repository has no saved run, so no score is published here.
 
-`data/rubric.yaml` lists correctness, groundedness, completeness, helpfulness, and tone for a later judge. The script does not fill those dimensions.
+A golden file is a JSON list. Each item needs a unique `id` and a non-empty `question`. Optional fields are `expected_answer`, `required_facts`, `source_type`, `source_ids`, and `difficulty` (`easy`, `medium`, or `hard`). `load_dataset` rejects anything else.
+
+Retail `required_facts` are labels such as `ships_to_berlin`. Fact coverage treats `_` as a space, so those labels match only when the answer contains that phrase. Spice-shop facts are prices and invoice ids copied from the expected answer.
+
+`data/rubric.yaml` lists correctness, groundedness, completeness, helpfulness, and tone for a later judge. The script does not fill those dimensions. The report stores only the deterministic fields above.
+
+`--provider` is sent on the request body. The current retail `/chat` schema reads `query` only, so that flag does not select a model until the agent accepts it. The response used here is `answer`, `sources`, `tool_info`, and `guardrail`. Latency, token counts, cost, model name, and retrieved chunk text are not on that response, so this repo does not report them.
 
 ## Recommended demo flow
 
@@ -120,6 +141,12 @@ Then from this repo:
 
 ```bash
 python3 scripts/run_eval.py --base-url http://localhost:8000 --provider mock --limit 10
+```
+
+Dataset checks, without an agent:
+
+```bash
+python -m unittest discover -s tests
 ```
 
 ### Cloud demo

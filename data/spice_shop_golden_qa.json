@@ -1,0 +1,38 @@
+[
+  {
+    "id": "cheapest-pg-tips",
+    "question": "Which vendor has the cheapest unit price for PG Tips tea bags?",
+    "expected_answer": "Indus Wholesale GmbH has the cheapest PG Tips tea bags unit price at 6.20 EUR on invoice RE-2026005.",
+    "required_facts": ["Indus Wholesale GmbH", "6.20", "RE-2026005"],
+    "source_type": "invoice_lines",
+    "source_ids": ["RE-2026005"],
+    "difficulty": "easy"
+  },
+  {
+    "id": "compare-atta",
+    "question": "Compare atta prices across vendors.",
+    "expected_answer": "Chakki atta unit prices: Karachi Grocer GmbH 11.50 EUR (RE-2026003); Karachi Grocer GmbH 11.70 EUR (RE-2026008); Lahore Spice GmbH 11.90 EUR (RE-2026001); Himalaya Foods AG 12.00 EUR (RE-2026009); Lahore Spice GmbH 12.10 EUR (RE-2026006); Punjab Pantry Ltd 12.40 EUR (RE-2026002).",
+    "required_facts": ["11.50", "11.70", "11.90", "12.00", "12.10", "12.40"],
+    "source_type": "invoice_lines",
+    "source_ids": ["RE-2026001", "RE-2026002", "RE-2026003", "RE-2026006", "RE-2026008", "RE-2026009"],
+    "difficulty": "medium"
+  },
+  {
+    "id": "invoice-total-re-2026005",
+    "question": "What is the total amount on invoice RE-2026005?",
+    "expected_answer": "The total amount on invoice RE-2026005 is 93.60 EUR.",
+    "required_facts": ["93.60", "RE-2026005"],
+    "source_type": "invoice_lines",
+    "source_ids": ["RE-2026005"],
+    "difficulty": "easy"
+  },
+  {
+    "id": "atta-march",
+    "question": "How much did we spend on atta in March?",
+    "expected_answer": "Chakki atta spend in March 2026 was 142.30 EUR.",
+    "required_facts": ["142.30"],
+    "source_type": "invoice_lines",
+    "source_ids": ["RE-2026001", "RE-2026002", "RE-2026003"],
+    "difficulty": "medium"
+  }
+]

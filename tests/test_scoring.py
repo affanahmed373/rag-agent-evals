@@ -1,0 +1,106 @@
+from __future__ import annotations
+
+import importlib.util
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from rag_agent_evals.scoring import facts_coverage, row_passed, score_item
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _load_runner():
+    spec = importlib.util.spec_from_file_location("run_eval", ROOT / "scripts" / "run_eval.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class ScoringTests(unittest.TestCase):
+    def test_facts_coverage_counts_normalized_labels(self) -> None:
+        answer = "Yes, ships to Berlin in 3-5 days and express available."
+        score = facts_coverage(answer, ["ships_to_berlin", "express_available", "missing_fact"])
+        self.assertEqual(score, 0.67)
+
+    def test_empty_facts_score_as_covered(self) -> None:
+        self.assertEqual(facts_coverage("anything", []), 1.0)
+
+    def test_retail_pass_line_is_three_quarters(self) -> None:
+        self.assertTrue(row_passed(agent="http", exact=False, facts_score=0.75, expected_answer="full answer"))
+        self.assertFalse(row_passed(agent="http", exact=True, facts_score=0.67, expected_answer="full answer"))
+
+    def test_spice_shop_passes_only_when_the_expected_answer_is_present(self) -> None:
+        self.assertFalse(
+            row_passed(agent="spice-shop", exact=False, facts_score=1.0, expected_answer="93.60 EUR")
+        )
+        self.assertTrue(
+            row_passed(agent="spice-shop", exact=True, facts_score=0.0, expected_answer="93.60 EUR")
+        )
+
+    def test_http_run_uses_the_mocked_answer_and_writes_pass_rate(self) -> None:
+        runner = _load_runner()
+        item = {
+            "id": "q001",
+            "question": "Do you ship to Berlin?",
+            "expected_answer": "Yes, we ship to Berlin.",
+            "required_facts": ["ship to Berlin"],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            dataset = Path(tmp) / "golden.json"
+            dataset.write_text(json.dumps([item]), encoding="utf-8")
+            payload = {"answer": "Yes, we ship to Berlin.", "sources": ["shipping_policy"], "guardrail": {"blocked": False}}
+            with patch.object(runner, "call_agent", return_value=payload) as call:
+                report = runner.run_eval(
+                    base_url="http://localhost:8000",
+                    chat_path="/chat",
+                    provider="mock",
+                    dataset_path=dataset,
+                    limit=None,
+                    agent="http",
+                )
+            call.assert_called_once()
+        self.assertEqual(report["passed"], 1)
+        self.assertEqual(report["pass_rate"], 1.0)
+        self.assertEqual(report["results"][0]["facts_coverage"], 1.0)
+        self.assertNotIn("correctness", report["results"][0])
+
+    def test_spice_shop_run_does_not_call_http(self) -> None:
+        runner = _load_runner()
+        item = {
+            "id": "invoice-total",
+            "question": "What is the total?",
+            "expected_answer": "93.60 EUR",
+            "required_facts": ["93.60"],
+        }
+        scored = score_item(
+            item,
+            "The total amount on invoice RE-2026005 is 93.60 EUR.",
+            {"sources": [], "guardrail": {"blocked": False}},
+            agent="spice-shop",
+        )
+        self.assertTrue(scored["passed"])
+        with tempfile.TemporaryDirectory() as tmp:
+            dataset = Path(tmp) / "spice.json"
+            dataset.write_text(json.dumps([item]), encoding="utf-8")
+            with patch.object(runner, "call_spice_shop", return_value={"answer": "93.60 EUR", "sources": []}):
+                with patch.object(runner, "call_agent") as http:
+                    report = runner.run_eval(
+                        base_url="http://localhost:8000",
+                        chat_path="/chat",
+                        provider=None,
+                        dataset_path=dataset,
+                        limit=None,
+                        agent="spice-shop",
+                        spice_shop_root=Path(tmp),
+                    )
+            http.assert_not_called()
+        self.assertEqual(report["agent"], "spice-shop")
+        self.assertTrue(report["results"][0]["passed"])
+
+
+if __name__ == "__main__":
+    unittest.main()

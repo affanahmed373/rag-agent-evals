@@ -14,6 +14,16 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from rag_agent_evals.dataset import load_dataset
+from rag_agent_evals.scoring import score_item, summarize
+
+
+def call_spice_shop(root: Path, query: str) -> Dict[str, Any]:
+    root_str = str(root)
+    if root_str not in sys.path:
+        sys.path.insert(0, root_str)
+    from eval_api import answer
+
+    return {"answer": answer(query), "sources": [], "tool_info": "invoice_lines", "guardrail": {"blocked": False}}
 
 
 def call_agent(base_url: str, chat_path: str, query: str, provider: str | None = None) -> Dict[str, Any]:
@@ -33,51 +43,22 @@ def call_agent(base_url: str, chat_path: str, query: str, provider: str | None =
     }
 
 
-def facts_coverage(answer: str, required_facts: List[str]) -> float:
-    lowered = answer.lower()
-    if not required_facts:
-        return 1.0
-
-    matches = 0
-    for fact in required_facts:
-        normalized = fact.lower().replace("_", " ")
-        if normalized in lowered or fact.lower() in lowered:
-            matches += 1
-    return round(matches / len(required_facts), 2)
-
-
-def run_eval(base_url: str, chat_path: str, provider: str | None, dataset_path: str | Path, limit: int | None) -> Dict[str, Any]:
+def run_eval(base_url: str, chat_path: str, provider: str | None, dataset_path: str | Path, limit: int | None, agent: str = "http", spice_shop_root: Path | None = None) -> Dict[str, Any]:
     dataset = load_dataset(dataset_path)
     if limit is not None:
         dataset = dataset[:limit]
 
     items: List[Dict[str, Any]] = []
     for item in dataset:
-        answer_payload = call_agent(base_url, chat_path, item["question"], provider=provider)
-        answer_text = answer_payload["answer"]
-        score = facts_coverage(answer_text, item.get("required_facts", []))
-        items.append(
-            {
-                "id": item["id"],
-                "question": item["question"],
-                "expected_answer": item.get("expected_answer", ""),
-                "answer": answer_text,
-                "required_facts": item.get("required_facts", []),
-                "facts_coverage": score,
-                "passed": score >= 0.75,
-                "sources": answer_payload.get("sources", []),
-                "guardrail": answer_payload.get("guardrail", {"blocked": False}),
-            }
-        )
+        if agent == "spice-shop":
+            if spice_shop_root is None:
+                raise SystemExit("spice-shop eval needs --spice-shop-root")
+            answer_payload = call_spice_shop(spice_shop_root, item["question"])
+        else:
+            answer_payload = call_agent(base_url, chat_path, item["question"], provider=provider)
+        items.append(score_item(item, answer_payload["answer"], answer_payload, agent=agent))
 
-    avg_score = sum(row["facts_coverage"] for row in items) / len(items) if items else 0.0
-    return {
-        "base_url": base_url,
-        "provider": provider,
-        "count": len(items),
-        "average_facts_coverage": round(avg_score, 2),
-        "results": items,
-    }
+    return summarize(agent=agent, base_url=base_url, provider=provider, items=items)
 
 
 def parse_args() -> argparse.Namespace:
@@ -85,7 +66,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--base-url", default="http://localhost:8000", help="Base URL for the agent API")
     parser.add_argument("--chat-path", default="/chat", help="Chat endpoint path")
     parser.add_argument("--provider", default=None, help="Provider name to pass through to the agent")
-    parser.add_argument("--dataset", default="data/golden_qa.json", help="Path to the JSON dataset")
+    parser.add_argument("--agent", choices=["http", "spice-shop"], default="http", help="http calls a retail /chat API; spice-shop calls eval_api.answer")
+    parser.add_argument("--spice-shop-root", default=None, help="Path to spice-shop-invoice-agent. Defaults to the sibling directory.")
+    parser.add_argument("--dataset", default=None, help="Path to the JSON dataset")
     parser.add_argument("--limit", type=int, default=None, help="Optional limit for number of eval rows")
     parser.add_argument("--output", default="results.json", help="Path to write JSON results")
     return parser.parse_args()
@@ -93,12 +76,17 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> None:
     args = parse_args()
+    if args.dataset is None:
+        args.dataset = "data/spice_shop_golden_qa.json" if args.agent == "spice-shop" else "data/golden_qa.json"
+    spice_root = Path(args.spice_shop_root) if args.spice_shop_root else ROOT.parent / "spice-shop-invoice-agent"
     results = run_eval(
         base_url=args.base_url,
         chat_path=args.chat_path,
         provider=args.provider,
         dataset_path=Path(args.dataset),
         limit=args.limit,
+        agent=args.agent,
+        spice_shop_root=spice_root,
     )
 
     output_path = Path(args.output)
@@ -107,7 +95,10 @@ def main() -> None:
         json.dump(results, handle, ensure_ascii=False, indent=2)
 
     print(json.dumps({
+        "agent": results["agent"],
         "count": results["count"],
+        "passed": results["passed"],
+        "pass_rate": results["pass_rate"],
         "average_facts_coverage": results["average_facts_coverage"],
         "output": str(output_path),
     }, ensure_ascii=False, indent=2))
