@@ -131,6 +131,78 @@ class ScoringTests(unittest.TestCase):
         self.assertEqual(ragas["bleu_score"], 1.0)
         self.assertIn("faithfulness", {item["metric"] for item in ragas["skipped"]})
 
+    def test_returned_chat_fields_fill_cost_provider_and_chunk_text(self) -> None:
+        runner = _load_runner()
+        item = {
+            "id": "q001",
+            "question": "Do you ship to Berlin?",
+            "expected_answer": "Yes, we ship to Berlin.",
+            "required_facts": ["ship to Berlin"],
+        }
+        payload = {
+            "answer": "Yes, we ship to Berlin.",
+            "sources": ["shipping_policy_chunk_0"],
+            "guardrail": {"blocked": False},
+            "provider": "mock",
+            "retrieval_mode": "dense",
+            "cost_eur": 0.0,
+            "contexts": ["We ship to Berlin."],
+            "context_chunks": [{"id": "shipping_policy_chunk_0", "text": "We ship to Berlin."}],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            dataset = Path(tmp) / "golden.json"
+            dataset.write_text(json.dumps([item]), encoding="utf-8")
+            with patch.object(runner, "call_agent", return_value=payload):
+                report = runner.run_eval(
+                    base_url="http://localhost:8000",
+                    chat_path="/chat",
+                    provider=None,
+                    dataset_path=dataset,
+                    limit=None,
+                    agent="http",
+                )
+        self.assertEqual(report["provider"], "mock")
+        self.assertEqual(report["retrieval_mode"], "dense")
+        self.assertEqual(report["results"][0]["cost_eur"], 0.0)
+        self.assertEqual(report["average_cost_eur"], 0.0)
+        ragas = report["results"][0]["ragas"]
+        self.assertEqual(ragas["retrieved_context_count"], 1)
+        reasons = {entry["reason"] for entry in ragas["skipped"]}
+        self.assertTrue(any("judge" in reason for reason in reasons))
+        self.assertFalse(any("No retrieved chunk text" in reason for reason in reasons))
+
+    def test_call_agent_sends_provider_and_keeps_chunk_text(self) -> None:
+        runner = _load_runner()
+
+        class _Response:
+            def raise_for_status(self) -> None:
+                return None
+
+            def json(self) -> dict:
+                return {
+                    "answer": "Yes",
+                    "sources": ["shipping_policy_chunk_0"],
+                    "cost_eur": 0.0,
+                    "provider": "mock",
+                    "retrieval_mode": "dense",
+                    "contexts": ["We ship to Berlin."],
+                    "context_chunks": [{"id": "shipping_policy_chunk_0", "text": "We ship to Berlin."}],
+                }
+
+        with patch.object(runner.requests, "post", return_value=_Response()) as post:
+            payload = runner.call_agent(
+                "http://127.0.0.1:8000",
+                "/chat",
+                "Do you ship to Berlin?",
+                provider="mock",
+                retrieval_mode="dense",
+            )
+        self.assertEqual(post.call_args.kwargs["json"]["provider"], "mock")
+        self.assertEqual(post.call_args.kwargs["json"]["retrieval_mode"], "dense")
+        self.assertEqual(payload["cost_eur"], 0.0)
+        self.assertEqual(payload["contexts"], ["We ship to Berlin."])
+        self.assertEqual(payload["context_chunks"][0]["text"], "We ship to Berlin.")
+
     def test_ragas_similarity_drops_when_the_reply_differs(self) -> None:
         scored = score_against_reference(
             response="No shipping information.",

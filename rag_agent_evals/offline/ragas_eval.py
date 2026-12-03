@@ -59,17 +59,29 @@ def ragas_loader_note() -> str | None:
 
 
 def retrieved_texts(payload: dict[str, Any]) -> list[str]:
-    """Chunk text from a chat payload. Source ids are not text."""
+    """Chunk text from a chat payload. Source ids are not text.
+
+    `contexts` and `context_chunks` often carry the same passages. Each passage
+    is kept once, in the order it first appears.
+    """
     texts: list[str] = []
+    seen: set[str] = set()
+
+    def add(text: str) -> None:
+        stripped = text.strip()
+        if stripped and stripped not in seen:
+            seen.add(stripped)
+            texts.append(stripped)
+
     for key in ("contexts", "retrieved_contexts"):
         value = payload.get(key) or []
         if isinstance(value, list):
-            texts.extend(item.strip() for item in value if isinstance(item, str) and item.strip())
+            for item in value:
+                if isinstance(item, str):
+                    add(item)
     for chunk in payload.get("context_chunks") or []:
-        if isinstance(chunk, dict):
-            text = chunk.get("text")
-            if isinstance(text, str) and text.strip():
-                texts.append(text.strip())
+        if isinstance(chunk, dict) and isinstance(chunk.get("text"), str):
+            add(chunk["text"])
     return texts
 
 
