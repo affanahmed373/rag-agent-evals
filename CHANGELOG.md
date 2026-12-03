@@ -4,7 +4,7 @@ A record of this eval repo. Scores below were produced by a local run of the RAG
 
 ## 2026-12-03
 
-- The eval gate writes `docs/index.html` from the spice-shop run and deploys that file to GitHub Pages on a push to `main`. Pull requests still run the gate and do not publish. The page contains scores and golden questions, and no API key.
+- The eval gate writes `docs/index.html` from the spice-shop run and deploys that file to GitHub Pages on a push to `main`. The 2026-12-03 publish is live at https://affanahmed373.github.io/rag-agent-evals/ and shows 4/4 passed. Pull requests still run the gate and do not publish. The page contains scores and golden questions, and no API key.
 
 - Roadmap item 4, in part. `.github/workflows/eval-gate.yml` runs the unit tests and the spice-shop eval on pull requests and on pushes to `main`. `--min-pass-rate 1` fails the job when any invoice question misses. The workflow does not call a judge and does not publish the HTML report. GitHub has not executed it until the file is pushed.
 

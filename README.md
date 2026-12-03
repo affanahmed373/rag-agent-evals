@@ -39,7 +39,7 @@ This makes the story clear:
 
 The public page for this repo is GitHub Pages. It serves a static HTML report built from a saved `results.json`. Pages does not run Python and has nowhere to put an API key, so a visitor cannot start an eval or spend a model key.
 
-The report file is [docs/index.html](docs/index.html). On a push to `main`, the eval gate writes that file from the spice-shop run and publishes it with GitHub Pages. The page has scores, questions, and answers from the golden set. It has no API key. Pull requests run the gate and do not publish. The address is `https://affanahmed373.github.io/rag-agent-evals/` once Pages is set to deploy from GitHub Actions.
+The report file is [docs/index.html](docs/index.html). On a push to `main`, the eval gate writes that file from the spice-shop run and publishes it with GitHub Pages. The page has scores, questions, and answers from the golden set. It has no API key. Pull requests run the gate and do not publish. The address is [https://affanahmed373.github.io/rag-agent-evals/](https://affanahmed373.github.io/rag-agent-evals/). Pages deploys from GitHub Actions.
 
 Online scores stay in Langfuse Cloud, on traces the retail agent and the governance gateway already send. This repo does not host Langfuse, Grafana, or a Vercel app. Judge and Langfuse keys, when a later job needs them, stay in GitHub Actions secrets or in a local `.env`.
 

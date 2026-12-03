@@ -48,8 +48,8 @@ No tests existed before phase 1. No results table is published. No judge, CI gat
 | 3. Model routing / provider benchmarks | Not started. Blocked on the agent honouring a provider (or an eval-only query param) and returning model, latency, and usage. |
 | 4. Security and governance evaluation | Not started. Guardrail `blocked` is stored and not yet asserted. |
 | 5. Optional Langfuse online evaluation | Not started. This runner does not read `LANGFUSE_PUBLIC_KEY` or `LANGFUSE_SECRET_KEY`. The app repo already has its own Langfuse eval. |
-| 6. CI/CD regression gates | Partial. `.github/workflows/eval-gate.yml` runs the unit tests and the spice-shop eval, and fails when the pass rate is below 1.0. The 2026-12-03 run passed at 1.0. A later push to `main` deploys `docs/index.html` to GitHub Pages. That publish has not completed. |
-| 7. Documentation and reproducible demo | Partial. `docs/index.html` shows the spice-shop judge run: 4/4 passed, judge average 3.8, groundedness 1, and the missing agreement, cost, retail, and Langfuse rows. Pages still has to be switched on for the `docs` folder. No retail run is saved. |
+| 6. CI/CD regression gates | Done for the spice-shop path. `.github/workflows/eval-gate.yml` runs the unit tests and the spice-shop eval, and fails when the pass rate is below 1.0. The 2026-12-03 run passed at 1.0 and published https://affanahmed373.github.io/rag-agent-evals/. Retail rows and the judge are not part of this job. |
+| 7. Documentation and reproducible demo | Partial. GitHub Pages serves the spice-shop gate report at https://affanahmed373.github.io/rag-agent-evals/: 4/4 passed, no judge call, cost empty. No retail run is saved. |
 
 ## Phase 1 — schemas and datasets
 
