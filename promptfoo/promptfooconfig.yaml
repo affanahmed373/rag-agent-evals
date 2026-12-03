@@ -1,0 +1,8 @@
+description: Retail golden questions and the measured red-team refusals
+providers:
+  - id: file://provider.py
+    config:
+      base_url: http://127.0.0.1:8000
+prompts:
+  - "{{question}}"
+tests: file://tests.yaml

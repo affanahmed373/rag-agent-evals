@@ -4,6 +4,10 @@ A record of this eval repo. Scores below were produced by a local run of the RAG
 
 ## 2026-12-03
 
+- Added `promptfoo/promptfooconfig.yaml` for the 20 retail questions and the five measured refusals. The pass/fail line stays fact coverage.
+- Re-scored the retail mock through `/chat`. It returned `provider=mock`, `retrieval_mode=dense`, 3 chunks on q001, and `cost_eur` 0.00. Passed 5/20. Faithfulness, context precision, and context recall stayed skipped.
+- Scored the same 20 questions with DeepSeek. Passed 5/20 (q001, q003, q005, q011, q015), fact coverage 0.44. `cost_eur` was not returned.
+
 - Added `offline/data/golden_qa_v2.json`: the 20 retail questions, five refusal rows measured against the local agent, and three catalog follow-ups. A refusal row fails when `guardrail.code` does not match. Urdu and German questions are not included. The CI gate still uses `golden_qa.json`.
 
 - Ran `--agent both` against the local spice-shop API and the clothing agent with `LLM_PROVIDER=mock`. Spice-shop passed 4/4. The retail mock passed 5/20 (q001–q005), fact coverage 0.30. Cost was not returned.

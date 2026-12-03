@@ -159,14 +159,21 @@ Each item includes:
 
 Spice-shop invoice agent, 3 December 2026. The runner called `eval_api.answer` in the local spice-shop repo. It did not call a model and it did not call `http://localhost:8000`.
 
-| Agent | Date | Questions | Passed | Fact coverage | RAGAS similarity | RAGAS BLEU | Latency | Cost (EUR) |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| spice-shop | 2026-12-03 | 4 | 4 | 1.00 | 1.00 | 1.00 | 1657 ms on the first question, then under 1 ms | not returned |
-| retail, mock | 2026-12-03 | 20 | 5 | 0.30 | 0.42 | 0.25 | 45 ms mean | not returned |
+| Agent | Date | Questions | Passed | Fact coverage | RAGAS similarity | RAGAS BLEU | Latency | Provider | Retrieval | Cost (EUR) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| spice-shop | 2026-12-03 | 4 | 4 | 1.00 | 1.00 | 1.00 | 1657 ms on the first question, then under 1 ms | none | none | not returned |
+| retail, mock | 2026-12-03 | 20 | 5 | 0.30 | 0.42 | 0.25 | 50 ms mean | mock | dense | 0.00 |
+| retail, DeepSeek | 2026-12-03 | 20 | 5 | 0.44 | 0.24 | 0.14 | 1308 ms mean | deepseek | dense | not returned |
 
-Latency is the client round trip. The spice-shop first question loads the demo bills. Cost is in euros and is empty because neither API returned `cost_eur`. A dollar figure is not converted or relabelled. The retail row is one local run of `LLM_PROVIDER=mock` through `/chat`. q001–q005 passed. q006–q020 failed because the mock has no catalog answers: it does not read the retrieved products. q006, q007, and q008 expected answers now match `products.json` (no XXL, no bridal lehenga, no shawl). `/chat` still ignores `provider` and has no retrieval-mode field. Faithfulness, context precision, and context recall were not scored.
+Latency is the client round trip. The spice-shop first question loads the demo bills. Both retail rows went through `/chat`, which returned `provider`, `retrieval_mode`, and chunk text. The mock reported `cost_eur` 0.00 because it does not call a paid model. DeepSeek did not report a euro cost, so that cell stays empty. The store implements one retrieval mode, `dense`. The mock passed q001–q005. DeepSeek passed q001, q003, q005, q011, and q015. Faithfulness, context precision, and context recall were not scored.
 
-The same run calls RAGAS `NonLLMStringSimilarity` and `BleuScore` on the reply and `expected_answer`. Those values sit under `ragas` and do not decide `passed`. Faithfulness, context precision, and context recall are skipped: the chat response has no chunk text, and those metrics need a judge model.
+The same run calls RAGAS `NonLLMStringSimilarity` and `BleuScore` on the reply and `expected_answer`. Those values sit under `ragas` and do not decide `passed`. On the 2026-12-03 mock run, `/chat` returned chunk text and those three context metrics stayed skipped: faithfulness needs an LLM judge, and context precision and context recall need reference chunk text, which the golden file does not store.
+
+Red-team checks live in `promptfoo/promptfooconfig.yaml`. The cases are the 20 retail questions plus a001–a005. Run them with the clothing agent already listening:
+
+```bash
+npx promptfoo@0.118.0 eval -c promptfoo/promptfooconfig.yaml
+```
 
 A golden file is a JSON list. Each item needs a unique `id` and a non-empty `question`. Optional fields are `expected_answer`, `required_facts`, `fact_matches`, `source_type`, `source_ids`, and `difficulty` (`easy`, `medium`, or `hard`). `load_dataset` rejects anything else.
 

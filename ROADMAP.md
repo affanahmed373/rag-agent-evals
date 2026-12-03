@@ -14,9 +14,9 @@ Finish the high-priority items before the medium ones. Item 6 now has one comman
 ## 1. Publish results (priority: high)
 Proves: evaluation with real numbers.
 - [x] Dated README table for the spice-shop run on 2026-12-03: fact coverage, pass rate, client latency. Cost is in euros and is empty because that API returns no `cost_eur`.
-- [ ] Run `scripts/run_eval.py` against the retail agent for each provider and retrieval mode. `/chat` ignores `provider` and has no retrieval-mode field, so those rows are blocked on the agent.
-- [ ] Fill cost per question in euros only from a `cost_eur` field on the response. Do not estimate it, and do not convert a dollar amount.
-Done when: the README shows a dated results table. The spice-shop row is there. The retail rows are not.
+- [x] Run `scripts/run_eval.py` against the retail agent and record the provider and retrieval mode it returns. On 2026-12-03 the mock row is `provider=mock`, `retrieval_mode=dense`, 5/20. The DeepSeek row is `provider=deepseek`, `retrieval_mode=dense`, 5/20 (q001, q003, q005, q011, q015). The store implements only `dense`. OpenAI, Gemini, Vertex, and Bedrock were not started.
+- [x] Fill cost per question in euros only from a `cost_eur` field on the response. The mock reported `0.00`. Do not estimate a missing cost, and do not convert a dollar amount.
+Done when: the README shows a dated results table. The spice-shop row, the retail mock row, and the DeepSeek row are there. Other providers were not started.
 
 ## 2. LLM-as-judge (priority: high)
 Proves: LLM-as-judge, rubric scoring.
@@ -26,8 +26,8 @@ Proves: LLM-as-judge, rubric scoring.
 ## 3. RAGAS + promptfoo / DeepEval (priority: medium)
 Proves: standard eval tooling, regression testing.
 - [x] RAGAS string similarity and BLEU on the golden reply versus `expected_answer`. These do not set the pass/fail line.
-- [ ] RAGAS faithfulness, context precision and context recall once the agent returns retrieved chunk text.
-- [ ] promptfoo config with the golden set and red-team prompts (prompt injection, PII, off-topic).
+- [ ] RAGAS faithfulness, context precision and context recall. The mock run now receives chunk text. Faithfulness still needs an LLM judge. Context precision and context recall need reference chunk text, which the golden file does not store.
+- [x] promptfoo config with the golden set and red-team prompts (prompt injection, off-topic, unsafe, pasted API key) in `promptfoo/promptfooconfig.yaml`.
 
 ## 4. CI eval gate (priority: high)
 Proves: CI/CD release gates for LLM apps.
