@@ -4,8 +4,9 @@ Planned improvements. Each item lists the skill it proves and what "done" means.
 Add the skill to the CV only after the item is pushed.
 
 ## Frontend showcase and hosting
-- Frontend: none. This repo has no app; a static results page is enough.
-- Hosting: GitHub Pages for the HTML report of each run (section 4), plus the README results table and CI badge. Free, no server.
+- Frontend: none. No Gradio, Streamlit, Next.js, or Grafana in this repo. The shops already have Gradio. The governance gateway already has the public Next.js console.
+- Hosting: GitHub Pages for the static HTML report of each offline run, plus the README results table and CI badge. Pages has no server and no API keys.
+- Online traces: Langfuse Cloud, fed by the retail agent and the gateway. Not a second site deployed from this repo.
 
 ## 1. Publish results (priority: high)
 Proves: evaluation with real numbers.
@@ -28,8 +29,8 @@ Proves: standard eval tooling, regression testing.
 Proves: CI/CD release gates for LLM apps.
 - [ ] GitHub Actions job runs the eval against the mock or a cheap provider on every PR.
 - [ ] Fail the job when the pass rate drops below a threshold.
-- [ ] CI badge and the latest pass rate at the top of the README. This repo has no app to host; the README table and badge are its demo.
-- [ ] Publish the HTML report of each run to GitHub Pages.
+- [ ] CI badge and the latest pass rate at the top of the README.
+- [ ] Publish the HTML report of each offline run to GitHub Pages. The workflow uses repository secrets. The published HTML contains scores only.
 
 ## 5. MLflow tracking (priority: medium)
 Proves: MLflow experiment tracking.

@@ -49,7 +49,7 @@ No tests existed before phase 1. No results table is published. No judge, CI gat
 | 4. Security and governance evaluation | Not started. Guardrail `blocked` is stored and not yet asserted. |
 | 5. Optional Langfuse online evaluation | Not started. Keys in `.env.example` are unused here. The app repo already has its own Langfuse eval. |
 | 6. CI/CD regression gates | Not started. |
-| 7. Documentation and reproducible demo | Partial. README matches the CLI. No dated results table, because no run has been saved. |
+| 7. Documentation and reproducible demo | Partial. Hosting is decided: GitHub Pages for the static offline report, Langfuse Cloud for online traces. Pages is not enabled. No dated results table, because no run has been saved. |
 
 ## Phase 1 — schemas and datasets
 
@@ -91,4 +91,4 @@ Still blocked: context precision, context recall, and faithfulness, until `/chat
 4. Add deterministic cases for prompt injection, off-topic, and blocked tool actions. A judge score must not be the only pass/fail signal.
 5. Optional Langfuse export of the same report. Local runs must still work with no keys.
 6. GitHub Actions job on the mock or spice-shop path. Fail when pass rate drops under a fixed threshold.
-7. README results table and the command that regenerates it, after a real run.
+7. After a real run, add the README results table and publish the HTML report to GitHub Pages. Do not deploy this repo to Vercel or another app host. Model keys stay in Actions secrets or a local `.env`. Online traces stay in Langfuse Cloud.

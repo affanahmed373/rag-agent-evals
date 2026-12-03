@@ -33,6 +33,14 @@ This makes the story clear:
 - app repo = product experience
 - eval repo = quality assurance and demo evidence
 
+## Hosting
+
+The public page for this repo is GitHub Pages. It serves a static HTML report built from a saved `results.json`. Pages does not run Python and has nowhere to put an API key, so a visitor cannot start an eval or spend a model key.
+
+The page is not enabled yet. It waits for one real run. The address will be `https://affanahmed373.github.io/rag-agent-evals/`. Until then, the only published description is this README, and it does not quote a pass rate.
+
+Online scores stay in Langfuse Cloud, on traces the retail agent and the governance gateway already send. This repo does not host Langfuse, Grafana, or a Vercel app. Judge and Langfuse keys, when a later job needs them, stay in GitHub Actions secrets or in a local `.env`.
+
 ## Repo structure
 
 ```text
@@ -160,11 +168,9 @@ Dataset checks, without an agent:
 python -m unittest discover -s tests
 ```
 
-### Cloud demo
+### Saved report
 
-- deploy the app repo to a cloud endpoint
-- run this eval repo against that public URL
-- save generated JSON to show before/after performance on a known golden set
+Run the eval locally or in GitHub Actions, commit the HTML report, and GitHub Pages serves that file. The retail agent can be local or already deployed. This repo does not get its own cloud service.
 
 ## Environment variables
 

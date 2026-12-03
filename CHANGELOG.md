@@ -4,6 +4,7 @@ A record of this eval repo. Scores below were produced by a local run of the RAG
 
 ## 2026-12-03
 
+- Documented hosting. GitHub Pages will serve the static offline report and will not hold API keys. The page is not enabled until a real run exists. Online traces stay in Langfuse Cloud. This repo does not add Vercel, Grafana, Gradio, or Streamlit.
 - Split the repo into `offline/` and `online/`. The golden questions and the rubric moved from `data/` to `offline/data/`. `online/` holds no dataset. Governance guardrails stay in `ai-governance-gateway`.
 - The offline runner now also calls RAGAS 0.4.4 `NonLLMStringSimilarity` and `BleuScore`, comparing the agent reply with `expected_answer`. An identical pair scores 1.0 on both. A different reply scores below that. These numbers are stored under `ragas` and do not change `passed`.
 - Faithfulness, context precision, and context recall are listed as skipped. `POST /chat` still returns source ids, not chunk text, and those three metrics need a judge model.
