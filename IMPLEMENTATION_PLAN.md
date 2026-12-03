@@ -5,7 +5,7 @@ Source of truth for scope, order, and acceptance. The live agent stays in `multi
 ## Steps completed
 
 1. **Baseline runner.** `scripts/run_eval.py` loads a golden JSON file, POSTs each question to `{base-url}{chat-path}`, and scores `facts_coverage` (share of `required_facts` found in the answer, `_` treated as a space). A retail row passes at 0.75 or above. The script writes `results.json`.
-2. **Retail golden set and rubric.** `offline/data/golden_qa.json` has 8 questions (policy, inventory, recommendations). `offline/data/rubric.yaml` defines correctness, groundedness, completeness, helpfulness, and tone on a 1 / 3 / 5 scale. `--judge` fills those scores and does not change `passed`.
+2. **Retail golden set and rubric.** `offline/data/golden_qa.json` has 20 questions (policy, inventory, recommendations). `q009` to `q020` keep the question topics from the agent repo and use names, prices, and stock from the current `products.json`. `offline/data/rubric.yaml` defines correctness, groundedness, completeness, helpfulness, and tone on a 1 / 3 / 5 scale. `--judge` fills those scores and does not change `passed`.
 3. **Spice-shop adapter.** `--agent spice-shop` calls `eval_api.answer` in the sibling `spice-shop-invoice-agent` repo. `offline/data/spice_shop_golden_qa.json` has 4 invoice questions whose `required_facts` are literal prices and invoice ids. Those rows pass only when `expected_answer` is contained in the reply.
 4. **Docs.** `README.md` and `ROADMAP.md` describe the split, the two commands, and later work (published results, judge, RAGAS, CI, MLflow).
 

@@ -116,6 +116,8 @@ The golden set is `offline/data/spice_shop_golden_qa.json`. A row passes only wh
 
 ## What is evaluated
 
+`offline/data/golden_qa.json` has 20 retail questions. `q009` to `q020` follow the agent repo's topics, and their expected answers use the current catalog: names, prices, and stock from `products.json`. The older expected answers in the agent repo were not copied, because they name products that catalog no longer contains.
+
 The dataset is built around the multi-cloud retail agent's core domains:
 
 - shipping and returns policies

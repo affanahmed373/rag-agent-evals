@@ -15,9 +15,9 @@ class DatasetContractTests(unittest.TestCase):
     def test_checked_in_datasets_load(self) -> None:
         retail = load_dataset(ROOT / "offline" / "data" / "golden_qa.json")
         spice = load_dataset(ROOT / "offline" / "data" / "spice_shop_golden_qa.json")
-        self.assertEqual(len(retail), 8)
+        self.assertEqual(len(retail), 20)
         self.assertEqual(len(spice), 4)
-        self.assertEqual({item["id"] for item in retail}, {f"q00{i}" for i in range(1, 9)})
+        self.assertEqual([item["id"] for item in retail], [f"q{i:03d}" for i in range(1, 21)])
         self.assertEqual(list((ROOT / "online").glob("*.json")), [])
 
     def test_rubric_names_stay_out_of_the_deterministic_report(self) -> None:

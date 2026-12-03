@@ -2,7 +2,7 @@
 
 Batch scoring of the fixed golden questions. Run it when you want a report. It does not read live shopper traffic.
 
-- `data/golden_qa.json` — retail questions, expected answers, and fact phrases
+- `data/golden_qa.json` — 20 retail questions, expected answers, and fact phrases. `q009` to `q020` use the current catalog.
 - `data/spice_shop_golden_qa.json` — invoice questions
 - `data/rubric.yaml` — judge dimensions. `scripts/run_eval.py --judge` fills them and does not change `passed`
 

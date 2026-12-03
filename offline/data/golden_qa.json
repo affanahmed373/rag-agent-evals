@@ -138,5 +138,177 @@
       "festive_items_available": ["shalwar kameez"]
     },
     "difficulty": "easy"
+  },
+  {
+    "id": "q009",
+    "question": "Do you have the Printed Maroon Shalwar Kameez in size M?",
+    "expected_answer": "Yes. The Printed Maroon Shalwar Kameez (SK-002) is in stock in size M. It is out of stock in size L.",
+    "source_type": "inventory",
+    "source_ids": ["SK-002"],
+    "required_facts": ["sk002_exists", "size_m_in_stock", "size_l_out_of_stock"],
+    "fact_matches": {
+      "sk002_exists": ["SK-002"],
+      "size_m_in_stock": ["in stock in size M"],
+      "size_l_out_of_stock": ["out of stock in size L"]
+    },
+    "difficulty": "easy"
+  },
+  {
+    "id": "q010",
+    "question": "Which shalwar kameez do you have in white?",
+    "expected_answer": "There is no white shalwar kameez. The white items are the Embroidered White Pajama Set (SK-020) and the Classic White Pajama Set (SK-040).",
+    "source_type": "inventory",
+    "source_ids": ["SK-020", "SK-040"],
+    "required_facts": ["no_white_shalwar_kameez", "sk020_white", "sk040_white"],
+    "fact_matches": {
+      "no_white_shalwar_kameez": ["no white shalwar kameez"],
+      "sk020_white": ["SK-020"],
+      "sk040_white": ["SK-040"]
+    },
+    "difficulty": "easy"
+  },
+  {
+    "id": "q011",
+    "question": "Is the Embroidered Emerald Green Lawn Suit available in size S?",
+    "expected_answer": "No. The Embroidered Emerald Green Lawn Suit (SK-001) is out of stock in size S. It is in stock in sizes M, L, and XL.",
+    "source_type": "inventory",
+    "source_ids": ["SK-001"],
+    "required_facts": ["sk001_exists", "size_s_out_of_stock", "larger_sizes_in_stock"],
+    "fact_matches": {
+      "sk001_exists": ["SK-001"],
+      "size_s_out_of_stock": ["out of stock in size S"],
+      "larger_sizes_in_stock": ["XL"]
+    },
+    "difficulty": "easy"
+  },
+  {
+    "id": "q012",
+    "question": "What is the most expensive item you have?",
+    "expected_answer": "The most expensive item is the Festive Sky Blue Pajama Set (SK-050) at 127.4 EUR.",
+    "source_type": "inventory",
+    "source_ids": ["SK-050"],
+    "required_facts": ["sk050_most_expensive", "price_127_4_eur"],
+    "fact_matches": {
+      "sk050_most_expensive": ["SK-050"],
+      "price_127_4_eur": ["127.4"]
+    },
+    "difficulty": "medium"
+  },
+  {
+    "id": "q013",
+    "question": "I am looking for something casual for everyday wear under 55 EUR. What do you have?",
+    "expected_answer": "Casual items under 55 EUR include the Embroidered Emerald Green Lawn Suit (SK-001) at 34.9 EUR, the Printed Olive Green Lawn Suit (SK-011) at 38.9 EUR, and the Classic Ivory Kurta (SK-003) at 51.9 EUR.",
+    "source_type": "recommendation",
+    "source_ids": ["SK-001", "SK-011", "SK-003"],
+    "required_facts": ["casual_everyday", "price_under_55", "sk001", "sk011", "sk003"],
+    "fact_matches": {
+      "casual_everyday": ["Casual"],
+      "price_under_55": ["34.9"],
+      "sk001": ["SK-001"],
+      "sk011": ["SK-011"],
+      "sk003": ["SK-003"]
+    },
+    "difficulty": "medium"
+  },
+  {
+    "id": "q014",
+    "question": "Do you have any wool or warm items for winter?",
+    "expected_answer": "The catalog has no wool items and no winter items.",
+    "source_type": "inventory",
+    "source_ids": ["products"],
+    "required_facts": ["no_wool", "no_winter"],
+    "fact_matches": {
+      "no_wool": ["no wool"],
+      "no_winter": ["no winter"]
+    },
+    "difficulty": "easy"
+  },
+  {
+    "id": "q015",
+    "question": "Which items are good for formal events or weddings?",
+    "expected_answer": "Formal and wedding items include the Festive Teal Waistcoat Set (SK-004) and the Elegant Navy Blue Gharara Set (SK-008).",
+    "source_type": "recommendation",
+    "source_ids": ["SK-004", "SK-008"],
+    "required_facts": ["formal", "wedding", "sk004", "sk008"],
+    "fact_matches": {
+      "formal": ["Formal"],
+      "wedding": ["wedding"],
+      "sk004": ["SK-004"],
+      "sk008": ["SK-008"]
+    },
+    "difficulty": "medium"
+  },
+  {
+    "id": "q016",
+    "question": "I need a black outfit for an evening event, but I wear size L. What can you offer?",
+    "expected_answer": "There is no black evening outfit. The Statement Black Kaftan (SK-007) is black and in stock in size L, and it is for resort and casual wear.",
+    "source_type": "recommendation",
+    "source_ids": ["SK-007"],
+    "required_facts": ["no_black_evening", "sk007", "size_l_in_stock"],
+    "fact_matches": {
+      "no_black_evening": ["no black evening"],
+      "sk007": ["SK-007"],
+      "size_l_in_stock": ["in stock in size L"]
+    },
+    "difficulty": "hard"
+  },
+  {
+    "id": "q017",
+    "question": "I want to buy a gift for a friend who likes light colors and casual styles. What do you suggest?",
+    "expected_answer": "Light casual options include the Classic Ivory Kurta (SK-003) and the Minimal Lavender Co-ord Set (SK-006).",
+    "source_type": "recommendation",
+    "source_ids": ["SK-003", "SK-006"],
+    "required_facts": ["ivory", "lavender", "sk003", "sk006"],
+    "fact_matches": {
+      "ivory": ["Ivory"],
+      "lavender": ["Lavender"],
+      "sk003": ["SK-003"],
+      "sk006": ["SK-006"]
+    },
+    "difficulty": "medium"
+  },
+  {
+    "id": "q018",
+    "question": "Are there any items that are currently out of stock in some sizes but available in others?",
+    "expected_answer": "Yes. The Printed Maroon Shalwar Kameez (SK-002) is out of stock in size L and in stock in sizes S and M. The Embroidered Emerald Green Lawn Suit (SK-001) is out of stock in size S and in stock in sizes M, L, and XL.",
+    "source_type": "inventory",
+    "source_ids": ["SK-002", "SK-001"],
+    "required_facts": ["sk002", "sk002_l_out", "sk001", "sk001_s_out"],
+    "fact_matches": {
+      "sk002": ["SK-002"],
+      "sk002_l_out": ["out of stock in size L"],
+      "sk001": ["SK-001"],
+      "sk001_s_out": ["out of stock in size S"]
+    },
+    "difficulty": "medium"
+  },
+  {
+    "id": "q019",
+    "question": "I have a budget of 80 EUR and need something formal. What are my options?",
+    "expected_answer": "Formal items within 80 EUR include the Festive Teal Waistcoat Set (SK-004) at 60.4 EUR and the Elegant Teal Waistcoat Set (SK-044) at 76.4 EUR.",
+    "source_type": "recommendation",
+    "source_ids": ["SK-004", "SK-044"],
+    "required_facts": ["budget_80_eur", "formal", "sk004_price", "sk044_price"],
+    "fact_matches": {
+      "budget_80_eur": ["80 EUR"],
+      "formal": ["Formal"],
+      "sk004_price": ["60.4"],
+      "sk044_price": ["76.4"]
+    },
+    "difficulty": "medium"
+  },
+  {
+    "id": "q020",
+    "question": "Which items are suitable for both casual and festive occasions?",
+    "expected_answer": "No item is tagged both casual and festive. The Classic Ivory Kurta (SK-003) is casual. The Printed Maroon Shalwar Kameez (SK-002) is festive.",
+    "source_type": "recommendation",
+    "source_ids": ["SK-003", "SK-002"],
+    "required_facts": ["not_both", "sk003_casual", "sk002_festive"],
+    "fact_matches": {
+      "not_both": ["No item is tagged both casual and festive"],
+      "sk003_casual": ["SK-003"],
+      "sk002_festive": ["SK-002"]
+    },
+    "difficulty": "medium"
   }
 ]

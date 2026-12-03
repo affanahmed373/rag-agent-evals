@@ -4,6 +4,8 @@ A record of this eval repo. Scores below were produced by a local run of the RAG
 
 ## 2026-12-03
 
+- Retail golden set grew from 8 to 20 questions. `q009` to `q020` come from `multi-cloud-retail-agent` `backend/eval/golden_qa.json`. Their expected answers were rewritten against the current `products.json`. The agent file still names products, prices, and stock that are not in that catalog, including a 249 EUR bridal lehenga and a white shalwar kameez. Those claims were not copied.
+
 - Roadmap item 2, in part. `--judge` scores the five rubric dimensions as 1, 3, or 5 and does not change `passed`. With only `DEEPSEEK_API_KEY` set, the CLI calls DeepSeek `deepseek-chat`. The spice-shop run scored 3.8 on average (correctness 5, groundedness 1, completeness 5, helpfulness 5, tone 3) and still passed 4/4. Groundedness is 1 because the invoice API returns no retrieved text. `docs/index.html` lists those scores and the gaps. Agreement stays unmeasured: 0 hand labels and 4 judged answers, below the 15-label minimum. Langfuse keys in `.env` are not read.
 - Cost is recorded in euros (`cost_eur`). A `cost_usd` value is ignored rather than relabelled.
 - Roadmap item 1, in part. The spice-shop table now includes client latency: 1321 ms on the first question, then under 1 ms. Cost is empty because the API returns no usage. Retail provider rows stay open.
