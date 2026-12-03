@@ -5,5 +5,6 @@ __pycache__/
 *.json
 !offline/data/golden_qa.json
 !offline/data/golden_qa_v2.json
+!offline/data/judge_labels.json
 !offline/data/spice_shop_golden_qa.json
 results*.json

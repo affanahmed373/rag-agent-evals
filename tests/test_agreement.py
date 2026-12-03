@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import json
 import unittest
+from pathlib import Path
 
 from rag_agent_evals.agreement import judge_agreement
 from rag_agent_evals.report_html import render_report
@@ -15,7 +17,22 @@ def _pair(row_id: str, human_tone: int, judge_tone: int) -> dict:
     return {"id": row_id, "human": human, "judge": {"scores": judge}}
 
 
+ROOT = Path(__file__).resolve().parents[1]
+
+
 class AgreementTests(unittest.TestCase):
+    def test_checked_in_labels_cover_the_twenty_retail_answers(self) -> None:
+        payload = json.loads((ROOT / "offline" / "data" / "judge_labels.json").read_text(encoding="utf-8"))
+        self.assertEqual([row["id"] for row in payload["rows"]], [f"q{i:03d}" for i in range(1, 21)])
+        paired = [
+            {"id": row["id"], "human": row["human"], "judge": {"scores": dict(row["human"])}}
+            for row in payload["rows"]
+        ]
+        report = judge_agreement(paired)
+        self.assertTrue(report["measured"])
+        self.assertEqual(report["labelled"], 20)
+        self.assertEqual(report["exact_rate"], 1.0)
+
     def test_fewer_than_15_labels_is_not_a_rate(self) -> None:
         report = judge_agreement([_pair("q1", 5, 3)])
         self.assertFalse(report["measured"])

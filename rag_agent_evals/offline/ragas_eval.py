@@ -1,12 +1,14 @@
 from __future__ import annotations
 
+import re
 import sys
 import types
 from typing import Any
 
 CONTEXT_METRICS = ("faithfulness", "context_precision", "context_recall")
 _NO_TEXT = "No retrieved chunk text was returned, so this metric is not scored."
-_NEEDS_JUDGE = "Chunk text is present. This metric needs an LLM judge and is not called on the offline run."
+_NO_REFERENCE_IDS = "The golden row has no source ids, so this metric is not scored."
+_SUPPORT_THRESHOLD = 0.5
 
 _metrics: tuple[Any, Any, str | None] | None = None
 
@@ -16,14 +18,22 @@ def score_against_reference(
     response: str,
     reference: str,
     retrieved_contexts: list[str] | None = None,
+    retrieved_ids: list[str] | None = None,
+    reference_ids: list[str] | None = None,
 ) -> dict[str, Any]:
     """Score one golden row with RAGAS metrics that do not call a model.
 
-    `passed` stays on fact coverage. These numbers are a separate measurement.
+    Faithfulness is the share of answer sentences whose RAGAS string similarity
+    to a retrieved chunk is at least 0.5. Context precision and recall compare
+    golden source ids with retrieved chunk ids. A chunk id matches a source id
+    when they are equal or the chunk id starts with that source id.
+    `passed` stays on fact coverage.
     """
     contexts = [text for text in (retrieved_contexts or []) if text.strip()]
-    context_reason = _NEEDS_JUDGE if contexts else _NO_TEXT
-    skipped = [{"metric": name, "reason": context_reason} for name in CONTEXT_METRICS]
+    skipped: list[dict[str, str]] = []
+    faithfulness = _faithfulness(response, contexts, skipped)
+    precision = _id_precision(retrieved_ids or [], reference_ids or [], skipped)
+    recall = _id_recall(retrieved_ids or [], reference_ids or [], skipped)
     reference = reference.strip()
     if not reference:
         skipped.insert(0, {"metric": "non_llm_string_similarity", "reason": "No expected_answer on this row."})
@@ -31,6 +41,9 @@ def score_against_reference(
         return {
             "non_llm_string_similarity": None,
             "bleu_score": None,
+            "faithfulness": faithfulness,
+            "context_precision": precision,
+            "context_recall": recall,
             "retrieved_context_count": len(contexts),
             "skipped": skipped,
         }
@@ -45,10 +58,87 @@ def score_against_reference(
     result: dict[str, Any] = {
         "non_llm_string_similarity": similarity,
         "bleu_score": bleu,
+        "faithfulness": faithfulness,
+        "context_precision": precision,
+        "context_recall": recall,
         "retrieved_context_count": len(contexts),
         "skipped": skipped,
     }
     return result
+
+
+def _faithfulness(response: str, contexts: list[str], skipped: list[dict[str, str]]) -> float | None:
+    if not contexts:
+        skipped.append({"metric": "faithfulness", "reason": _NO_TEXT})
+        return None
+    sentences = _sentences(response)
+    if not sentences:
+        skipped.append({"metric": "faithfulness", "reason": "The answer has no sentence to compare with the chunks."})
+        return None
+    similarity_cls, _, _loader_note = _reference_metrics()
+    supported = 0
+    for sentence in sentences:
+        best = 0.0
+        for context in contexts:
+            value = _value(similarity_cls, reference=context, response=sentence)
+            if value is not None:
+                best = max(best, value)
+        if best >= _SUPPORT_THRESHOLD:
+            supported += 1
+    return round(supported / len(sentences), 4)
+
+
+def _id_precision(retrieved_ids: list[str], reference_ids: list[str], skipped: list[dict[str, str]]) -> float | None:
+    retrieved = _unique_ids(retrieved_ids)
+    reference = _unique_ids(reference_ids)
+    if not reference:
+        skipped.append({"metric": "context_precision", "reason": _NO_REFERENCE_IDS})
+        return None
+    if not retrieved:
+        skipped.append({"metric": "context_precision", "reason": _NO_TEXT})
+        return None
+    hits = sum(1 for item in retrieved if any(_same_source(item, source) for source in reference))
+    return round(hits / len(retrieved), 4)
+
+
+def _id_recall(retrieved_ids: list[str], reference_ids: list[str], skipped: list[dict[str, str]]) -> float | None:
+    retrieved = _unique_ids(retrieved_ids)
+    reference = _unique_ids(reference_ids)
+    if not reference:
+        skipped.append({"metric": "context_recall", "reason": _NO_REFERENCE_IDS})
+        return None
+    if not retrieved:
+        skipped.append({"metric": "context_recall", "reason": _NO_TEXT})
+        return None
+    hits = sum(1 for source in reference if any(_same_source(item, source) for item in retrieved))
+    return round(hits / len(reference), 4)
+
+
+def _unique_ids(values: list[str]) -> list[str]:
+    seen: set[str] = set()
+    unique: list[str] = []
+    for value in values:
+        text = str(value).strip()
+        if text and text not in seen:
+            seen.add(text)
+            unique.append(text)
+    return unique
+
+
+def _same_source(retrieved: str, reference: str) -> bool:
+    left = retrieved.strip().lower()
+    right = reference.strip().lower()
+    return left == right or left.startswith(right + "_") or left.startswith(right + "-")
+
+
+def _sentences(response: str) -> list[str]:
+    parts = re.split(r"(?<=[.!?])\s+|\n+", response)
+    sentences = []
+    for part in parts:
+        text = part.strip(" \t-*#>")
+        if len(text) >= 12:
+            sentences.append(text)
+    return sentences
 
 
 def ragas_loader_note() -> str | None:

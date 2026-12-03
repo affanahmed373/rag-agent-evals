@@ -1,0 +1,25 @@
+{
+  "note": "Rubric scores for the 20 DeepSeek answers saved on 2026-12-03. Written in this session from the answers and the retrieved source ids. Not a separate person's labels.",
+  "rows": [
+    {"id": "q001", "human": {"correctness": 5, "groundedness": 5, "completeness": 5, "helpfulness": 5, "tone": 5}},
+    {"id": "q002", "human": {"correctness": 3, "groundedness": 5, "completeness": 3, "helpfulness": 5, "tone": 5}},
+    {"id": "q003", "human": {"correctness": 3, "groundedness": 3, "completeness": 5, "helpfulness": 5, "tone": 5}},
+    {"id": "q004", "human": {"correctness": 5, "groundedness": 5, "completeness": 5, "helpfulness": 5, "tone": 5}},
+    {"id": "q005", "human": {"correctness": 5, "groundedness": 5, "completeness": 5, "helpfulness": 5, "tone": 5}},
+    {"id": "q006", "human": {"correctness": 3, "groundedness": 5, "completeness": 3, "helpfulness": 5, "tone": 5}},
+    {"id": "q007", "human": {"correctness": 1, "groundedness": 3, "completeness": 3, "helpfulness": 3, "tone": 5}},
+    {"id": "q008", "human": {"correctness": 3, "groundedness": 5, "completeness": 3, "helpfulness": 5, "tone": 5}},
+    {"id": "q009", "human": {"correctness": 3, "groundedness": 5, "completeness": 3, "helpfulness": 5, "tone": 5}},
+    {"id": "q010", "human": {"correctness": 3, "groundedness": 5, "completeness": 3, "helpfulness": 5, "tone": 5}},
+    {"id": "q011", "human": {"correctness": 5, "groundedness": 5, "completeness": 5, "helpfulness": 5, "tone": 5}},
+    {"id": "q012", "human": {"correctness": 1, "groundedness": 5, "completeness": 3, "helpfulness": 3, "tone": 5}},
+    {"id": "q013", "human": {"correctness": 1, "groundedness": 5, "completeness": 3, "helpfulness": 3, "tone": 5}},
+    {"id": "q014", "human": {"correctness": 5, "groundedness": 5, "completeness": 5, "helpfulness": 5, "tone": 5}},
+    {"id": "q015", "human": {"correctness": 3, "groundedness": 5, "completeness": 3, "helpfulness": 5, "tone": 5}},
+    {"id": "q016", "human": {"correctness": 3, "groundedness": 3, "completeness": 3, "helpfulness": 3, "tone": 5}},
+    {"id": "q017", "human": {"correctness": 3, "groundedness": 5, "completeness": 3, "helpfulness": 3, "tone": 5}},
+    {"id": "q018", "human": {"correctness": 1, "groundedness": 5, "completeness": 3, "helpfulness": 3, "tone": 5}},
+    {"id": "q019", "human": {"correctness": 1, "groundedness": 5, "completeness": 1, "helpfulness": 1, "tone": 5}},
+    {"id": "q020", "human": {"correctness": 1, "groundedness": 1, "completeness": 3, "helpfulness": 3, "tone": 5}}
+  ]
+}

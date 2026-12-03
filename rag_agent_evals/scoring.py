@@ -127,6 +127,14 @@ def summarize(
     if similarity is not None or bleu is not None:
         report["average_ragas_similarity"] = similarity
         report["average_ragas_bleu"] = bleu
+    for field, name in (
+        ("faithfulness", "average_ragas_faithfulness"),
+        ("context_precision", "average_ragas_context_precision"),
+        ("context_recall", "average_ragas_context_recall"),
+    ):
+        value = _ragas_average(items, field)
+        if value is not None:
+            report[name] = value
     judge_scores = [
         float(judge["average_score"])
         for row in items

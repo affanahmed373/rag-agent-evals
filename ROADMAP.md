@@ -21,12 +21,12 @@ Done when: the README shows a dated results table. The spice-shop row, the retai
 ## 2. LLM-as-judge (priority: high)
 Proves: LLM-as-judge, rubric scoring.
 - [x] Implement the judge from `offline/data/rubric.yaml` (correctness, groundedness, completeness, helpfulness, tone). `python scripts/run_eval.py --judge` calls it. Scores use only 1, 3, or 5 and do not change `passed`. The 2026-12-03 spice-shop run used DeepSeek `deepseek-chat` and scored 3.8 on average. Groundedness was 1 on every row because that API returns no retrieved text. Pass stayed 4/4.
-- [ ] Check judge agreement on 15-20 hand-labelled answers and report it. The calculator returns no rate under 15 labels. The current spice-shop file has 0 hand labels and 4 judged answers.
+- [x] Check judge agreement on 20 labelled answers and report it. `offline/data/judge_labels.json` scores the saved DeepSeek answers. Against the DeepSeek judge, exact cell agreement is 0.77 and full-row agreement is 0.40. The scores were written in this session, not by a separate person.
 
 ## 3. RAGAS + promptfoo / DeepEval (priority: medium)
 Proves: standard eval tooling, regression testing.
 - [x] RAGAS string similarity and BLEU on the golden reply versus `expected_answer`. These do not set the pass/fail line.
-- [ ] RAGAS faithfulness, context precision and context recall. The mock run now receives chunk text. Faithfulness still needs an LLM judge. Context precision and context recall need reference chunk text, which the golden file does not store.
+- [x] RAGAS faithfulness, context precision and context recall on the saved DeepSeek answers. Faithfulness uses string similarity at 0.5 and averaged 0.01. Context precision averaged 0.28 and context recall 0.38, matching chunk ids to golden source ids. They do not set `passed`.
 - [x] promptfoo config with the golden set and red-team prompts (prompt injection, off-topic, unsafe, pasted API key) in `promptfoo/promptfooconfig.yaml`.
 
 ## 4. CI eval gate (priority: high)

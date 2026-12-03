@@ -19,6 +19,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from rag_agent_evals.dataset import load_dataset
+from rag_agent_evals.agreement import judge_agreement
 from rag_agent_evals.judge import judge_answer
 from rag_agent_evals.offline.ragas_eval import ragas_loader_note, retrieved_texts, score_against_reference
 from rag_agent_evals.report_html import write_report
@@ -105,6 +106,8 @@ def run_eval(base_url: str, chat_path: str, provider: str | None, dataset_path: 
             response=row["answer"],
             reference=str(item.get("expected_answer") or ""),
             retrieved_contexts=contexts,
+            retrieved_ids=[str(source) for source in answer_payload.get("sources") or [] if str(source).strip()],
+            reference_ids=[str(source) for source in item.get("source_ids") or [] if str(source).strip()],
         )
         if judge:
             row["judge"] = _judge_row(item, row["answer"], contexts, complete)
@@ -199,6 +202,49 @@ def _chat_complete(url: str, key_name: str, model: str, prompt: str) -> str:
     return str(response.json()["choices"][0]["message"]["content"])
 
 
+def rescore_saved(
+    path: Path,
+    base_url: str,
+    chat_path: str,
+    judge: bool,
+    complete: Callable[[str], str] | None = None,
+) -> Dict[str, Any]:
+    """Score a saved run again. Answers stay as saved. Chunk text comes from /chat."""
+    report = json.loads(path.read_text(encoding="utf-8"))
+    golden = {item["id"]: item for item in load_dataset(ROOT / "offline" / "data" / "golden_qa.json")}
+    label_file = json.loads((ROOT / "offline" / "data" / "judge_labels.json").read_text(encoding="utf-8"))
+    labels = {row["id"]: row["human"] for row in label_file["rows"]}
+    for row in report["results"]:
+        item = golden[row["id"]]
+        payload = call_agent(base_url, chat_path, row["question"])
+        contexts = retrieved_texts(payload)
+        row["ragas"] = score_against_reference(
+            response=row["answer"],
+            reference=str(item.get("expected_answer") or ""),
+            retrieved_contexts=contexts,
+            retrieved_ids=[str(source) for source in row.get("sources") or []],
+            reference_ids=[str(source) for source in item.get("source_ids") or []],
+        )
+        if judge:
+            row["judge"] = _judge_row(item, row["answer"], contexts, complete)
+        if row["id"] in labels:
+            row["human"] = labels[row["id"]]
+    report["agreement"] = judge_agreement(report["results"])
+    for field, name in (
+        ("faithfulness", "average_ragas_faithfulness"),
+        ("context_precision", "average_ragas_context_precision"),
+        ("context_recall", "average_ragas_context_recall"),
+    ):
+        values = [
+            float(row["ragas"][field])
+            for row in report["results"]
+            if isinstance((row.get("ragas") or {}).get(field), (int, float))
+        ]
+        if values:
+            report[name] = round(sum(values) / len(values), 4)
+    return report
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run evaluation against the retail agent API.")
     parser.add_argument("--base-url", default="http://localhost:8000", help="Base URL for the agent API")
@@ -210,6 +256,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--dataset", default=None, help="Path to the JSON dataset")
     parser.add_argument("--limit", type=int, default=None, help="Optional limit for number of eval rows")
     parser.add_argument("--output", default="results.json", help="Path to write JSON results")
+    parser.add_argument("--results-file", default=None, help="Rescore this saved JSON. Keeps the answers and reads chunk text from /chat.")
     parser.add_argument("--judge", action="store_true", help="Score the rubric with an LLM. Does not change passed.")
     parser.add_argument("--html", default=None, help="Also write a static HTML report to this path")
     parser.add_argument("--min-pass-rate", type=float, default=None, help="Exit with an error when the pass rate is below this value")
@@ -273,6 +320,23 @@ def main() -> None:
             else "offline/data/golden_qa.json"
         )
     spice_root = Path(args.spice_shop_root) if args.spice_shop_root else ROOT.parent / "spice-shop-invoice-agent"
+    if args.results_file:
+        results = rescore_saved(
+            Path(args.results_file),
+            base_url=args.base_url,
+            chat_path=args.chat_path,
+            judge=args.judge,
+        )
+        output_path = Path(args.output)
+        output_path.write_text(json.dumps(results, indent=2), encoding="utf-8")
+        print(json.dumps({
+            "agreement": results.get("agreement"),
+            "average_ragas_faithfulness": results.get("average_ragas_faithfulness"),
+            "average_ragas_context_precision": results.get("average_ragas_context_precision"),
+            "average_ragas_context_recall": results.get("average_ragas_context_recall"),
+            "output": str(output_path),
+        }, indent=2))
+        return
     if args.agent == "both":
         results = run_both(
             base_url=args.base_url,

@@ -4,6 +4,9 @@ A record of this eval repo. Scores below were produced by a local run of the RAG
 
 ## 2026-12-03
 
+- Scored the 20 saved DeepSeek answers on the rubric and compared those scores with a DeepSeek judge. Exact cell agreement is 0.77. Full-row agreement is 0.40. The labels were written in this session.
+- Filled RAGAS faithfulness, context precision, and context recall for those answers. Faithfulness averaged 0.01. Context precision averaged 0.28 and context recall 0.38. None of the three changes `passed`.
+
 - Added `promptfoo/promptfooconfig.yaml` for the 20 retail questions and the five measured refusals. The pass/fail line stays fact coverage.
 - Re-scored the retail mock through `/chat`. It returned `provider=mock`, `retrieval_mode=dense`, 3 chunks on q001, and `cost_eur` 0.00. Passed 5/20. Faithfulness, context precision, and context recall stayed skipped.
 - Scored the same 20 questions with DeepSeek. Passed 5/20 (q001, q003, q005, q011, q015), fact coverage 0.44. `cost_eur` was not returned.

@@ -167,9 +167,23 @@ class ScoringTests(unittest.TestCase):
         self.assertEqual(report["average_cost_eur"], 0.0)
         ragas = report["results"][0]["ragas"]
         self.assertEqual(ragas["retrieved_context_count"], 1)
-        reasons = {entry["reason"] for entry in ragas["skipped"]}
-        self.assertTrue(any("judge" in reason for reason in reasons))
-        self.assertFalse(any("No retrieved chunk text" in reason for reason in reasons))
+        self.assertEqual(ragas["faithfulness"], 1.0)
+        self.assertIsNone(ragas["context_precision"])
+        reasons = {entry["metric"] for entry in ragas["skipped"]}
+        self.assertIn("context_precision", reasons)
+        self.assertNotIn("faithfulness", reasons)
+
+    def test_context_precision_matches_a_chunk_id_to_its_source(self) -> None:
+        scored = score_against_reference(
+            response="We ship to Berlin. Standard delivery takes 3-5 business days.",
+            reference="Yes, we ship to Berlin.",
+            retrieved_contexts=["We ship to Berlin. Standard delivery takes 3-5 business days."],
+            retrieved_ids=["shipping_policy_chunk_0", "returns_policy_chunk_0"],
+            reference_ids=["shipping_policy"],
+        )
+        self.assertEqual(scored["context_precision"], 0.5)
+        self.assertEqual(scored["context_recall"], 1.0)
+        self.assertGreaterEqual(scored["faithfulness"], 0.5)
 
     def test_call_agent_sends_provider_and_keeps_chunk_text(self) -> None:
         runner = _load_runner()
