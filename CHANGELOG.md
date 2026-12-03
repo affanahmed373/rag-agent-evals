@@ -4,6 +4,8 @@ A record of this eval repo. Scores below were produced by a local run of the RAG
 
 ## 2026-12-03
 
+- Roadmap item 4, in part. `.github/workflows/eval-gate.yml` runs the unit tests and the spice-shop eval on pull requests and on pushes to `main`. `--min-pass-rate 1` fails the job when any invoice question misses. The workflow does not call a judge and does not publish the HTML report. GitHub has not executed it until the file is pushed.
+
 - Retail golden set grew from 8 to 20 questions. `q009` to `q020` come from `multi-cloud-retail-agent` `backend/eval/golden_qa.json`. Their expected answers were rewritten against the current `products.json`. The agent file still names products, prices, and stock that are not in that catalog, including a 249 EUR bridal lehenga and a white shalwar kameez. Those claims were not copied.
 
 - Roadmap item 2, in part. `--judge` scores the five rubric dimensions as 1, 3, or 5 and does not change `passed`. With only `DEEPSEEK_API_KEY` set, the CLI calls DeepSeek `deepseek-chat`. The spice-shop run scored 3.8 on average (correctness 5, groundedness 1, completeness 5, helpfulness 5, tone 3) and still passed 4/4. Groundedness is 1 because the invoice API returns no retrieved text. `docs/index.html` lists those scores and the gaps. Agreement stays unmeasured: 0 hand labels and 4 judged answers, below the 15-label minimum. Langfuse keys in `.env` are not read.

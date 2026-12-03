@@ -22,7 +22,7 @@ from rag_agent_evals.dataset import load_dataset
 from rag_agent_evals.judge import judge_answer
 from rag_agent_evals.offline.ragas_eval import ragas_loader_note, retrieved_texts, score_against_reference
 from rag_agent_evals.report_html import write_report
-from rag_agent_evals.scoring import question_cost_eur, score_item, summarize
+from rag_agent_evals.scoring import question_cost_eur, require_pass_rate, score_item, summarize
 
 
 def call_spice_shop(root: Path, query: str) -> Dict[str, Any]:
@@ -187,6 +187,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--output", default="results.json", help="Path to write JSON results")
     parser.add_argument("--judge", action="store_true", help="Score the rubric with an LLM. Does not change passed.")
     parser.add_argument("--html", default=None, help="Also write a static HTML report to this path")
+    parser.add_argument("--min-pass-rate", type=float, default=None, help="Exit with an error when the pass rate is below this value")
     return parser.parse_args()
 
 
@@ -233,6 +234,7 @@ def main() -> None:
         "output": str(output_path),
         "html": args.html,
     }, ensure_ascii=False, indent=2))
+    require_pass_rate(results["pass_rate"], args.min_pass_rate)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,8 @@
 # RAG Agent Evals
 
-This repository is the evaluation layer for the multi-cloud retail agent demo. The live application stays in the main app repo, while this repo focuses on benchmarking, regression testing, and demo-ready scoring.
+[![Eval gate](https://github.com/affanahmed373/rag-agent-evals/actions/workflows/eval-gate.yml/badge.svg)](https://github.com/affanahmed373/rag-agent-evals/actions/workflows/eval-gate.yml)
+
+This repository is the evaluation layer for the multi-cloud retail agent demo. The spice-shop gate requires a pass rate of 1.0. The badge stays empty until this workflow runs on GitHub. The live application stays in the main app repo, while this repo focuses on benchmarking, regression testing, and demo-ready scoring.
 
 ## Why this repo exists
 

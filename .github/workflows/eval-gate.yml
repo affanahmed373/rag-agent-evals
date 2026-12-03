@@ -1,0 +1,33 @@
+name: Eval gate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  spice-shop:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          repository: affanahmed373/spice-shop-invoice-agent
+          path: spice-shop-invoice-agent
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install eval dependencies
+        run: pip install -r requirements.txt
+
+      - name: Install spice-shop invoice reader
+        run: pip install "pdfplumber>=0.11.0" "langchain-text-splitters>=0.3.0" "qdrant-client>=1.12.0" "pydantic>=2"
+
+      - name: Unit tests
+        run: python -m unittest discover -s tests
+
+      - name: Spice-shop pass rate
+        run: python scripts/run_eval.py --agent spice-shop --spice-shop-root spice-shop-invoice-agent --min-pass-rate 1 --output spice-shop-results.json

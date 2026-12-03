@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from rag_agent_evals.dataset import load_dataset
 from rag_agent_evals.offline.ragas_eval import score_against_reference
-from rag_agent_evals.scoring import facts_coverage, question_cost_eur, row_passed, score_item
+from rag_agent_evals.scoring import facts_coverage, question_cost_eur, require_pass_rate, row_passed, score_item
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -49,6 +49,12 @@ class ScoringTests(unittest.TestCase):
         for item in dataset:
             score = facts_coverage(item["expected_answer"], item["required_facts"], item["fact_matches"])
             self.assertEqual(score, 1.0, item["id"])
+
+    def test_pass_rate_bar_rejects_a_drop(self) -> None:
+        require_pass_rate(1.0, 1.0)
+        with self.assertRaises(SystemExit) as caught:
+            require_pass_rate(0.75, 1.0)
+        self.assertIn("0.75", str(caught.exception))
 
     def test_cost_comes_only_from_the_payload(self) -> None:
         self.assertIsNone(question_cost_eur({}))

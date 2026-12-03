@@ -28,8 +28,8 @@ Proves: standard eval tooling, regression testing.
 
 ## 4. CI eval gate (priority: high)
 Proves: CI/CD release gates for LLM apps.
-- [ ] GitHub Actions job runs the eval against the mock or a cheap provider on every PR.
-- [ ] Fail the job when the pass rate drops below a threshold.
+- [x] GitHub Actions job runs the spice-shop eval on every pull request and on pushes to `main`. `.github/workflows/eval-gate.yml` checks out `spice-shop-invoice-agent` and does not call a model. It has not run on GitHub until this file is pushed.
+- [x] Fail the job when the pass rate drops below 1.0. `--min-pass-rate 1` exits with an error. A local spice-shop run at 1.0 passes that bar.
 - [ ] CI badge and the latest pass rate at the top of the README.
 - [ ] Publish the HTML report of each offline run to GitHub Pages. The workflow uses repository secrets. The published HTML contains scores only.
 

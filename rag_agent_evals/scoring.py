@@ -69,6 +69,16 @@ def score_item(item: dict[str, Any], answer: str, answer_payload: dict[str, Any]
     }
 
 
+def require_pass_rate(pass_rate: float, minimum: float | None) -> None:
+    """Stop the run when the pass rate is under the CI bar. None sets no bar."""
+    if minimum is None:
+        return
+    if minimum < 0 or minimum > 1:
+        raise SystemExit("Minimum pass rate must be between 0 and 1.")
+    if pass_rate < minimum:
+        raise SystemExit(f"Pass rate {pass_rate} is below the minimum {minimum}.")
+
+
 def question_cost_eur(payload: dict[str, Any]) -> float | None:
     """Use a euro cost the agent returned. Do not convert dollars or estimate from tokens."""
     value = payload.get("cost_eur")
