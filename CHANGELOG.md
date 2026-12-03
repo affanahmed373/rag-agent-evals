@@ -4,6 +4,8 @@ A record of this eval repo. Scores below were produced by a local run of the RAG
 
 ## 2026-12-03
 
+- The eval gate writes `docs/index.html` from the spice-shop run and deploys that file to GitHub Pages on a push to `main`. Pull requests still run the gate and do not publish. The page contains scores and golden questions, and no API key.
+
 - Roadmap item 4, in part. `.github/workflows/eval-gate.yml` runs the unit tests and the spice-shop eval on pull requests and on pushes to `main`. `--min-pass-rate 1` fails the job when any invoice question misses. The workflow does not call a judge and does not publish the HTML report. GitHub has not executed it until the file is pushed.
 
 - Retail golden set grew from 8 to 20 questions. `q009` to `q020` come from `multi-cloud-retail-agent` `backend/eval/golden_qa.json`. Their expected answers were rewritten against the current `products.json`. The agent file still names products, prices, and stock that are not in that catalog, including a 249 EUR bridal lehenga and a white shalwar kameez. Those claims were not copied.

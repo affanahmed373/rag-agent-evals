@@ -28,10 +28,10 @@ Proves: standard eval tooling, regression testing.
 
 ## 4. CI eval gate (priority: high)
 Proves: CI/CD release gates for LLM apps.
-- [x] GitHub Actions job runs the spice-shop eval on every pull request and on pushes to `main`. `.github/workflows/eval-gate.yml` checks out `spice-shop-invoice-agent` and does not call a model. It has not run on GitHub until this file is pushed.
+- [x] GitHub Actions job runs the spice-shop eval on every pull request and on pushes to `main`. `.github/workflows/eval-gate.yml` checks out `spice-shop-invoice-agent` and does not call a model. The push on 2026-12-03 succeeded: https://github.com/affanahmed373/rag-agent-evals/actions/runs/47089924829
 - [x] Fail the job when the pass rate drops below 1.0. `--min-pass-rate 1` exits with an error. A local spice-shop run at 1.0 passes that bar.
-- [ ] CI badge and the latest pass rate at the top of the README.
-- [ ] Publish the HTML report of each offline run to GitHub Pages. The workflow uses repository secrets. The published HTML contains scores only.
+- [x] CI badge and the latest pass rate at the top of the README. The 2026-12-03 GitHub run passed at 1.0.
+- [ ] Publish the HTML report of each main-branch spice-shop run to GitHub Pages. The workflow writes `docs/index.html` and deploys it on a push to `main`. The page has scores and golden questions and no API key. The first publish has not completed.
 
 ## 5. MLflow tracking (priority: medium)
 Proves: MLflow experiment tracking.

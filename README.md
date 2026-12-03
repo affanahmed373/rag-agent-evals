@@ -2,7 +2,7 @@
 
 [![Eval gate](https://github.com/affanahmed373/rag-agent-evals/actions/workflows/eval-gate.yml/badge.svg)](https://github.com/affanahmed373/rag-agent-evals/actions/workflows/eval-gate.yml)
 
-This repository is the evaluation layer for the multi-cloud retail agent demo. The spice-shop gate requires a pass rate of 1.0. The badge stays empty until this workflow runs on GitHub. The live application stays in the main app repo, while this repo focuses on benchmarking, regression testing, and demo-ready scoring.
+This repository is the evaluation layer for the multi-cloud retail agent demo. The spice-shop gate requires a pass rate of 1.0. The GitHub run on 3 December 2026 passed at 1.0. The live application stays in the main app repo, while this repo focuses on benchmarking, regression testing, and demo-ready scoring.
 
 ## Why this repo exists
 
@@ -39,7 +39,7 @@ This makes the story clear:
 
 The public page for this repo is GitHub Pages. It serves a static HTML report built from a saved `results.json`. Pages does not run Python and has nowhere to put an API key, so a visitor cannot start an eval or spend a model key.
 
-The report file is [docs/index.html](docs/index.html). Turn on GitHub Pages for this repo and set the source to the `docs` folder on `main`. The address is then `https://affanahmed373.github.io/rag-agent-evals/`. That setting is not on yet.
+The report file is [docs/index.html](docs/index.html). On a push to `main`, the eval gate writes that file from the spice-shop run and publishes it with GitHub Pages. The page has scores, questions, and answers from the golden set. It has no API key. Pull requests run the gate and do not publish. The address is `https://affanahmed373.github.io/rag-agent-evals/` once Pages is set to deploy from GitHub Actions.
 
 Online scores stay in Langfuse Cloud, on traces the retail agent and the governance gateway already send. This repo does not host Langfuse, Grafana, or a Vercel app. Judge and Langfuse keys, when a later job needs them, stay in GitHub Actions secrets or in a local `.env`.
 
