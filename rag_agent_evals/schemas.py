@@ -8,7 +8,7 @@ DIFFICULTIES = frozenset({"easy", "medium", "hard"})
 # Filled by the runner from the answer text. Not model opinions.
 DETERMINISTIC_METRICS = ("facts_coverage", "exact_match", "passed")
 
-# Names from data/rubric.yaml. A later judge may fill these. This phase does not.
+# Names from offline/data/rubric.yaml. A later judge may fill these. This phase does not.
 JUDGE_METRICS = (
     "correctness",
     "groundedness",
@@ -37,6 +37,7 @@ def validate_dataset(payload: Any, *, path: str = "dataset") -> None:
         _optional_text(item, "expected_answer", label)
         _optional_text(item, "source_type", label)
         _optional_texts(item, "required_facts", label)
+        _optional_fact_matches(item, label)
         _optional_texts(item, "source_ids", label)
         if "difficulty" in item and item["difficulty"] is not None:
             if item["difficulty"] not in DIFFICULTIES:
@@ -55,6 +56,27 @@ def _optional_text(item: dict, field: str, label: str) -> None:
         return
     if not isinstance(item[field], str):
         raise ValueError(f"{label}.{field} must be a string")
+
+
+def _optional_fact_matches(item: dict, label: str) -> None:
+    """When present, every required fact needs one or more alternative phrases."""
+    if "fact_matches" not in item or item["fact_matches"] is None:
+        return
+    matches = item["fact_matches"]
+    if not isinstance(matches, dict):
+        raise ValueError(f"{label}.fact_matches must be an object of fact label to phrases")
+    required = item.get("required_facts") or []
+    if not isinstance(required, list):
+        return
+    unknown = sorted(set(matches) - set(required))
+    if unknown:
+        raise ValueError(f"{label}.fact_matches has unknown labels: {', '.join(unknown)}")
+    missing = [fact for fact in required if fact not in matches]
+    if missing:
+        raise ValueError(f"{label}.fact_matches is missing labels: {', '.join(missing)}")
+    for fact, phrases in matches.items():
+        if not isinstance(phrases, list) or not phrases or any(not isinstance(phrase, str) or not phrase.strip() for phrase in phrases):
+            raise ValueError(f"{label}.fact_matches[{fact!r}] must be a list of non-empty strings")
 
 
 def _optional_texts(item: dict, field: str, label: str) -> None:

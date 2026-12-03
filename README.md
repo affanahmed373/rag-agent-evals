@@ -38,15 +38,19 @@ This makes the story clear:
 ```text
 rag-agent-evals/
 ├─ README.md
+├─ CHANGELOG.md
 ├─ pyproject.toml
 ├─ requirements.txt
-├─ data/
-│  ├─ golden_qa.json
-│  ├─ spice_shop_golden_qa.json
-│  └─ rubric.yaml
+├─ offline/
+│  └─ data/
+│     ├─ golden_qa.json
+│     ├─ spice_shop_golden_qa.json
+│     └─ rubric.yaml
+├─ online/
 ├─ IMPLEMENTATION_PLAN.md
 ├─ rag_agent_evals/
-│  ├─ __init__.py
+│  ├─ offline/
+│  ├─ online/
 │  ├─ dataset.py
 │  ├─ schemas.py
 │  └─ scoring.py
@@ -54,6 +58,8 @@ rag-agent-evals/
 └─ scripts/
    └─ run_eval.py
 ```
+
+`offline/` is the golden-set batch. `online/` is reserved for live traces and holds no questions. Guardrails stay in the governance gateway.
 
 ## Quick start
 
@@ -94,7 +100,7 @@ The same runner scores `spice-shop-invoice-agent` through its Python API. Answer
 python scripts/run_eval.py --agent spice-shop --spice-shop-root ../spice-shop-invoice-agent
 ```
 
-The golden set is `data/spice_shop_golden_qa.json`. A row passes only when `expected_answer` appears in the reply. Run this with the spice shop's dependencies installed (`pdfplumber`, `pydantic`, and the rest of that project).
+The golden set is `offline/data/spice_shop_golden_qa.json`. A row passes only when `expected_answer` appears in the reply. Run this with the spice shop's dependencies installed (`pdfplumber`, `pydantic`, and the rest of that project).
 
 ## What is evaluated
 
@@ -111,6 +117,7 @@ Each item includes:
 - question
 - expected_answer
 - required_facts
+- fact_matches (retail labels only; any one phrase counts for that fact)
 - source_type
 - source_ids
 - difficulty
@@ -119,11 +126,15 @@ Each item includes:
 
 `scripts/run_eval.py` scores **facts coverage**: it checks whether each item's required facts appear in the agent's answer, marks a retail row as passed at 0.75 or above, and writes `results.json` with `passed` and `pass_rate`. It calls a running agent. This repository has no saved run, so no score is published here.
 
-A golden file is a JSON list. Each item needs a unique `id` and a non-empty `question`. Optional fields are `expected_answer`, `required_facts`, `source_type`, `source_ids`, and `difficulty` (`easy`, `medium`, or `hard`). `load_dataset` rejects anything else.
+The same run calls RAGAS `NonLLMStringSimilarity` and `BleuScore` on the reply and `expected_answer`. Those values sit under `ragas` and do not decide `passed`. Faithfulness, context precision, and context recall are skipped: the chat response has no chunk text, and those metrics need a judge model.
 
-Retail `required_facts` are labels such as `ships_to_berlin`. Fact coverage treats `_` as a space, so those labels match only when the answer contains that phrase. Spice-shop facts are prices and invoice ids copied from the expected answer.
+A golden file is a JSON list. Each item needs a unique `id` and a non-empty `question`. Optional fields are `expected_answer`, `required_facts`, `fact_matches`, `source_type`, `source_ids`, and `difficulty` (`easy`, `medium`, or `hard`). `load_dataset` rejects anything else.
 
-`data/rubric.yaml` lists correctness, groundedness, completeness, helpfulness, and tone for a later judge. The script does not fill those dimensions. The report stores only the deterministic fields above.
+Retail `required_facts` stay labels such as `ships_to_berlin`. `fact_matches` gives each label one or more phrases, and a fact counts when any phrase appears in the answer. `3–5` and `3-5` are both accepted for the delivery window. A label with no phrases still matches itself, with `_` read as a space. Spice-shop facts are prices and invoice ids, so that file has no `fact_matches`.
+
+Phrases for shipping, returns, payment, and the size guide are the words in those policy files. Recommendation phrases use catalog words that are also in the expected answer: `wedding`, `lawn`, `formal`, `festive`, `shalwar kameez`. `XXL` is in the size guide. `products.json` has no XXL sizes and does not name Pastel Pink Kurta, Navy Blue Waistcoat Set, Charcoal Grey Kurta Pajama, or Eid, so those expected-answer details are not match phrases.
+
+`offline/data/rubric.yaml` lists correctness, groundedness, completeness, helpfulness, and tone for a later judge. The script does not fill those dimensions. Fact coverage decides the pass. RAGAS reference scores are stored beside it.
 
 `--provider` is sent on the request body. The current retail `/chat` schema reads `query` only, so that flag does not select a model until the agent accepts it. The response used here is `answer`, `sources`, `tool_info`, and `guardrail`. Latency, token counts, cost, model name, and retrieved chunk text are not on that response, so this repo does not report them.
 

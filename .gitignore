@@ -3,7 +3,6 @@ __pycache__/
 .env
 *.pyc
 *.json
-!data/golden_qa.json
-!data/rubric.yaml
-!data/spice_shop_golden_qa.json
+!offline/data/golden_qa.json
+!offline/data/spice_shop_golden_qa.json
 results*.json

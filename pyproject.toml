@@ -8,6 +8,9 @@ dependencies = [
   "requests>=2.32.0",
   "PyYAML>=6.0.2",
   "python-dotenv>=1.0.1",
+  "ragas>=0.4.4,<0.5",
+  "rapidfuzz>=3.14",
+  "sacrebleu>=2.6",
 ]
 
 [build-system]

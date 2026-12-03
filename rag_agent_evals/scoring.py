@@ -5,15 +5,30 @@ from typing import Any
 PASS_THRESHOLD = 0.75
 
 
-def facts_coverage(answer: str, required_facts: list[str]) -> float:
+def facts_coverage(
+    answer: str,
+    required_facts: list[str],
+    fact_matches: dict[str, list[str]] | None = None,
+) -> float:
+    """Share of required facts found in the answer.
+
+    A fact with phrases matches when any phrase occurs. Any-of, not all-of.
+    A fact with no phrases still matches its label, with `_` read as a space.
+    """
     lowered = answer.lower()
     if not required_facts:
         return 1.0
 
+    phrases_for = fact_matches or {}
     matches = 0
     for fact in required_facts:
-        normalized = fact.lower().replace("_", " ")
-        if normalized in lowered or fact.lower() in lowered:
+        phrases = phrases_for.get(fact)
+        if phrases:
+            found = any(phrase.lower() in lowered for phrase in phrases)
+        else:
+            normalized = fact.lower().replace("_", " ")
+            found = normalized in lowered or fact.lower() in lowered
+        if found:
             matches += 1
     return round(matches / len(required_facts), 2)
 
@@ -35,8 +50,9 @@ def row_passed(*, agent: str, exact: bool, facts_score: float, expected_answer: 
 
 def score_item(item: dict[str, Any], answer: str, answer_payload: dict[str, Any], *, agent: str) -> dict[str, Any]:
     required = item.get("required_facts", [])
+    phrases = item.get("fact_matches") or {}
     expected = str(item.get("expected_answer", ""))
-    coverage = facts_coverage(answer, required)
+    coverage = facts_coverage(answer, required, phrases)
     matched = exact_match(answer, expected)
     return {
         "id": item["id"],
@@ -44,6 +60,7 @@ def score_item(item: dict[str, Any], answer: str, answer_payload: dict[str, Any]
         "expected_answer": item.get("expected_answer", ""),
         "answer": answer,
         "required_facts": required,
+        "fact_matches": phrases,
         "facts_coverage": coverage,
         "exact_match": matched,
         "passed": row_passed(agent=agent, exact=matched, facts_score=coverage, expected_answer=expected),
@@ -62,7 +79,7 @@ def summarize(
     count = len(items)
     passed = sum(1 for row in items if row["passed"])
     average = sum(row["facts_coverage"] for row in items) / count if count else 0.0
-    return {
+    report: dict[str, Any] = {
         "agent": agent,
         "base_url": base_url,
         "provider": provider,
@@ -72,3 +89,21 @@ def summarize(
         "average_facts_coverage": round(average, 2),
         "results": items,
     }
+    similarity = _ragas_average(items, "non_llm_string_similarity")
+    bleu = _ragas_average(items, "bleu_score")
+    if similarity is not None or bleu is not None:
+        report["average_ragas_similarity"] = similarity
+        report["average_ragas_bleu"] = bleu
+    return report
+
+
+def _ragas_average(items: list[dict[str, Any]], field: str) -> float | None:
+    values = []
+    for row in items:
+        ragas = row.get("ragas") or {}
+        value = ragas.get(field)
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            values.append(float(value))
+    if not values:
+        return None
+    return round(sum(values) / len(values), 4)

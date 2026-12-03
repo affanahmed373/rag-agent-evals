@@ -14,6 +14,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from rag_agent_evals.dataset import load_dataset
+from rag_agent_evals.offline.ragas_eval import retrieved_texts, score_against_reference
 from rag_agent_evals.scoring import score_item, summarize
 
 
@@ -56,7 +57,13 @@ def run_eval(base_url: str, chat_path: str, provider: str | None, dataset_path: 
             answer_payload = call_spice_shop(spice_shop_root, item["question"])
         else:
             answer_payload = call_agent(base_url, chat_path, item["question"], provider=provider)
-        items.append(score_item(item, answer_payload["answer"], answer_payload, agent=agent))
+        row = score_item(item, answer_payload["answer"], answer_payload, agent=agent)
+        row["ragas"] = score_against_reference(
+            response=row["answer"],
+            reference=str(item.get("expected_answer") or ""),
+            retrieved_contexts=retrieved_texts(answer_payload),
+        )
+        items.append(row)
 
     return summarize(agent=agent, base_url=base_url, provider=provider, items=items)
 
@@ -77,7 +84,11 @@ def parse_args() -> argparse.Namespace:
 def main() -> None:
     args = parse_args()
     if args.dataset is None:
-        args.dataset = "data/spice_shop_golden_qa.json" if args.agent == "spice-shop" else "data/golden_qa.json"
+        args.dataset = (
+            "offline/data/spice_shop_golden_qa.json"
+            if args.agent == "spice-shop"
+            else "offline/data/golden_qa.json"
+        )
     spice_root = Path(args.spice_shop_root) if args.spice_shop_root else ROOT.parent / "spice-shop-invoice-agent"
     results = run_eval(
         base_url=args.base_url,
@@ -100,6 +111,8 @@ def main() -> None:
         "passed": results["passed"],
         "pass_rate": results["pass_rate"],
         "average_facts_coverage": results["average_facts_coverage"],
+        "average_ragas_similarity": results.get("average_ragas_similarity"),
+        "average_ragas_bleu": results.get("average_ragas_bleu"),
         "output": str(output_path),
     }, ensure_ascii=False, indent=2))
 

@@ -1,0 +1,38 @@
+# Changelog
+
+A record of this eval repo. Scores below were produced by a local run of the RAGAS metric classes. No pass rate against a live agent is published here.
+
+## 2026-12-03
+
+- Split the repo into `offline/` and `online/`. The golden questions and the rubric moved from `data/` to `offline/data/`. `online/` holds no dataset. Governance guardrails stay in `ai-governance-gateway`.
+- The offline runner now also calls RAGAS 0.4.4 `NonLLMStringSimilarity` and `BleuScore`, comparing the agent reply with `expected_answer`. An identical pair scores 1.0 on both. A different reply scores below that. These numbers are stored under `ragas` and do not change `passed`.
+- Faithfulness, context precision, and context recall are listed as skipped. `POST /chat` still returns source ids, not chunk text, and those three metrics need a judge model.
+- On this machine, importing RAGAS pulls Hugging Face `datasets`, and Windows application control blocks the pandas DLL that `datasets` loads. The loader then places a placeholder `datasets` module and still calls the RAGAS metric classes. A machine that can import pandas uses the normal import.
+
+## 2026-12-02
+
+- Added `IMPLEMENTATION_PLAN.md` from an audit of this runner and the retail `POST /chat` response.
+- Dataset rows now have to carry a unique `id` and a non-empty `question`. Reports gained `passed` and `pass_rate`. Judge dimensions stay out of the report.
+- Retail fact labels such as `ships_to_berlin` gained `fact_matches` phrases from the policy files and from catalog words that also appear in the expected answer. Each expected answer scores fact coverage 1.0.
+- Unit tests cover dataset validation, the 0.75 pass line, and the spice-shop exact-answer rule.
+
+## 2026-11-17
+
+- Noted that a results page, when there is one, belongs on GitHub Pages. This repo has no application to host.
+
+## 2026-11-11
+
+- Roadmap item for one harness covering the clothing agent and the spice-shop agent, plus a CI badge.
+
+## 2026-11-07
+
+- Added `ROADMAP.md`.
+
+## 2026-11-02
+
+- Documented fact coverage and pointed the README at the retail agent.
+- Added the Cursor implementation instructions.
+
+## 2026-09-01
+
+- Added the retail golden file, the package, and `scripts/run_eval.py`.

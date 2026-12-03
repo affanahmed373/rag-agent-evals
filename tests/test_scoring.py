@@ -7,6 +7,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from rag_agent_evals.dataset import load_dataset
+from rag_agent_evals.offline.ragas_eval import score_against_reference
 from rag_agent_evals.scoring import facts_coverage, row_passed, score_item
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,6 +27,28 @@ class ScoringTests(unittest.TestCase):
         answer = "Yes, ships to Berlin in 3-5 days and express available."
         score = facts_coverage(answer, ["ships_to_berlin", "express_available", "missing_fact"])
         self.assertEqual(score, 0.67)
+
+    def test_match_phrases_score_a_normal_answer(self) -> None:
+        answer = (
+            "Yes, we ship all over Germany including Berlin. "
+            "Standard delivery takes 3-5 business days. Express shipping is available."
+        )
+        score = facts_coverage(
+            answer,
+            ["ships_to_berlin", "standard_delivery_3_5_days", "express_available"],
+            {
+                "ships_to_berlin": ["Berlin"],
+                "standard_delivery_3_5_days": ["3–5", "3-5"],
+                "express_available": ["express"],
+            },
+        )
+        self.assertEqual(score, 1.0)
+
+    def test_retail_expected_answers_cover_their_own_facts(self) -> None:
+        dataset = load_dataset(ROOT / "offline" / "data" / "golden_qa.json")
+        for item in dataset:
+            score = facts_coverage(item["expected_answer"], item["required_facts"], item["fact_matches"])
+            self.assertEqual(score, 1.0, item["id"])
 
     def test_empty_facts_score_as_covered(self) -> None:
         self.assertEqual(facts_coverage("anything", []), 1.0)
@@ -67,6 +91,19 @@ class ScoringTests(unittest.TestCase):
         self.assertEqual(report["pass_rate"], 1.0)
         self.assertEqual(report["results"][0]["facts_coverage"], 1.0)
         self.assertNotIn("correctness", report["results"][0])
+        ragas = report["results"][0]["ragas"]
+        self.assertEqual(ragas["non_llm_string_similarity"], 1.0)
+        self.assertEqual(ragas["bleu_score"], 1.0)
+        self.assertIn("faithfulness", {item["metric"] for item in ragas["skipped"]})
+
+    def test_ragas_similarity_drops_when_the_reply_differs(self) -> None:
+        scored = score_against_reference(
+            response="No shipping information.",
+            reference="We ship to Berlin in 3-5 days.",
+            retrieved_contexts=[],
+        )
+        self.assertLess(scored["non_llm_string_similarity"], 1.0)
+        self.assertEqual(scored["retrieved_context_count"], 0)
 
     def test_spice_shop_run_does_not_call_http(self) -> None:
         runner = _load_runner()

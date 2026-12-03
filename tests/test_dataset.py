@@ -13,11 +13,12 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class DatasetContractTests(unittest.TestCase):
     def test_checked_in_datasets_load(self) -> None:
-        retail = load_dataset(ROOT / "data" / "golden_qa.json")
-        spice = load_dataset(ROOT / "data" / "spice_shop_golden_qa.json")
+        retail = load_dataset(ROOT / "offline" / "data" / "golden_qa.json")
+        spice = load_dataset(ROOT / "offline" / "data" / "spice_shop_golden_qa.json")
         self.assertEqual(len(retail), 8)
         self.assertEqual(len(spice), 4)
         self.assertEqual({item["id"] for item in retail}, {f"q00{i}" for i in range(1, 9)})
+        self.assertEqual(list((ROOT / "online").glob("*.json")), [])
 
     def test_rubric_names_stay_out_of_the_deterministic_report(self) -> None:
         self.assertEqual(
@@ -31,6 +32,23 @@ class DatasetContractTests(unittest.TestCase):
             {"id": "q001", "question": "Again?"},
         ]
         with self.assertRaisesRegex(ValueError, "Duplicate dataset id"):
+            validate_dataset(payload)
+
+    def test_retail_facts_each_have_a_phrase(self) -> None:
+        retail = load_dataset(ROOT / "offline" / "data" / "golden_qa.json")
+        for item in retail:
+            self.assertEqual(set(item["fact_matches"]), set(item["required_facts"]))
+
+    def test_fact_matches_must_cover_every_label(self) -> None:
+        payload = [
+            {
+                "id": "q001",
+                "question": "Do you ship to Berlin?",
+                "required_facts": ["ships_to_berlin", "express_available"],
+                "fact_matches": {"ships_to_berlin": ["Berlin"]},
+            }
+        ]
+        with self.assertRaisesRegex(ValueError, "missing labels"):
             validate_dataset(payload)
 
     def test_missing_question_is_rejected(self) -> None:

@@ -15,12 +15,13 @@ Done when: the README shows a dated results table.
 
 ## 2. LLM-as-judge (priority: high)
 Proves: LLM-as-judge, rubric scoring.
-- [ ] Implement the judge from `data/rubric.yaml` (correctness, groundedness, completeness, helpfulness, tone).
+- [ ] Implement the judge from `offline/data/rubric.yaml` (correctness, groundedness, completeness, helpfulness, tone).
 - [ ] Check judge agreement on 15-20 hand-labelled answers and report it.
 
 ## 3. RAGAS + promptfoo / DeepEval (priority: medium)
 Proves: standard eval tooling, regression testing.
-- [ ] RAGAS faithfulness, context precision and context recall using the retrieved contexts from the agent.
+- [x] RAGAS string similarity and BLEU on the golden reply versus `expected_answer`. These do not set the pass/fail line.
+- [ ] RAGAS faithfulness, context precision and context recall once the agent returns retrieved chunk text.
 - [ ] promptfoo config with the golden set and red-team prompts (prompt injection, PII, off-topic).
 
 ## 4. CI eval gate (priority: high)

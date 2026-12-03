@@ -10,6 +10,11 @@
       "standard_delivery_3_5_days",
       "express_available"
     ],
+    "fact_matches": {
+      "ships_to_berlin": ["Berlin"],
+      "standard_delivery_3_5_days": ["3–5", "3-5"],
+      "express_available": ["express"]
+    },
     "difficulty": "easy"
   },
   {
@@ -23,6 +28,11 @@
       "original_condition_required",
       "refund_or_exchange"
     ],
+    "fact_matches": {
+      "return_window_14_days": ["14 days"],
+      "original_condition_required": ["unworn"],
+      "refund_or_exchange": ["refund", "exchange"]
+    },
     "difficulty": "easy"
   },
   {
@@ -36,6 +46,11 @@
       "eu_and_international",
       "costs_shown_at_checkout"
     ],
+    "fact_matches": {
+      "ships_outside_germany": ["EU"],
+      "eu_and_international": ["international"],
+      "costs_shown_at_checkout": ["checkout"]
+    },
     "difficulty": "easy"
   },
   {
@@ -49,6 +64,11 @@
       "on_product_page",
       "measure_and_compare"
     ],
+    "fact_matches": {
+      "size_guide_available": ["size guide"],
+      "on_product_page": ["product page"],
+      "measure_and_compare": ["measuring"]
+    },
     "difficulty": "easy"
   },
   {
@@ -62,6 +82,11 @@
       "paypal_accepted",
       "bank_transfer_accepted"
     ],
+    "fact_matches": {
+      "credit_cards_accepted": ["Visa", "Mastercard"],
+      "paypal_accepted": ["PayPal"],
+      "bank_transfer_accepted": ["bank transfer"]
+    },
     "difficulty": "easy"
   },
   {
@@ -75,6 +100,11 @@
       "lightweight_fabric",
       "formal_or_semi_formal"
     ],
+    "fact_matches": {
+      "summer_wedding_suitable": ["wedding"],
+      "lightweight_fabric": ["lawn"],
+      "formal_or_semi_formal": ["formal"]
+    },
     "difficulty": "medium"
   },
   {
@@ -87,6 +117,10 @@
       "xxl_available",
       "specific_items_have_xxl"
     ],
+    "fact_matches": {
+      "xxl_available": ["XXL"],
+      "specific_items_have_xxl": ["several of our items"]
+    },
     "difficulty": "easy"
   },
   {
@@ -99,6 +133,10 @@
       "eid_suitable",
       "festive_items_available"
     ],
+    "fact_matches": {
+      "eid_suitable": ["Eid", "festive"],
+      "festive_items_available": ["shalwar kameez"]
+    },
     "difficulty": "easy"
   }
 ]
