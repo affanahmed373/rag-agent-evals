@@ -92,7 +92,7 @@
   {
     "id": "q006",
     "question": "I need something for a summer wedding. What do you recommend?",
-    "expected_answer": "For a summer wedding, we recommend our lightweight lawn suits, pastel kurtas, or formal waistcoat sets in breathable fabrics. Items like the Pastel Pink Kurta or Navy Blue Waistcoat Set work well, depending on whether you want casual or formal.",
+    "expected_answer": "For a summer wedding, the Embroidered Emerald Green Lawn Suit (SK-001) is a lightweight lawn option. A formal wedding option is the Festive Teal Waistcoat Set (SK-004).",
     "source_type": "recommendation",
     "source_ids": ["products"],
     "required_facts": [
@@ -110,32 +110,32 @@
   {
     "id": "q007",
     "question": "Do you have plus sizes or XXL options?",
-    "expected_answer": "Yes, several of our items are available in XXL, such as the Navy Blue Waistcoat Set and Charcoal Grey Kurta Pajama. Please check the size options on each product page.",
+    "expected_answer": "The catalog has no XXL. The largest size is XL, including the Embroidered Emerald Green Lawn Suit (SK-001).",
     "source_type": "inventory",
-    "source_ids": ["products"],
+    "source_ids": ["SK-001"],
     "required_facts": [
-      "xxl_available",
-      "specific_items_have_xxl"
+      "no_xxl",
+      "largest_size_xl"
     ],
     "fact_matches": {
-      "xxl_available": ["XXL"],
-      "specific_items_have_xxl": ["several of our items"]
+      "no_xxl": ["no XXL"],
+      "largest_size_xl": ["XL"]
     },
     "difficulty": "easy"
   },
   {
     "id": "q008",
     "question": "Are your outfits suitable for Eid celebrations?",
-    "expected_answer": "Yes, many of our outfits are perfect for Eid, including embroidered shalwar kameez, formal waistcoat sets, and bridal/lehenga pieces. We also have festive shawls and accessories.",
+    "expected_answer": "Festive items are suitable for Eid. The Printed Maroon Shalwar Kameez (SK-002) is one of them. The catalog has no bridal lehenga and no shawl.",
     "source_type": "recommendation",
-    "source_ids": ["products"],
+    "source_ids": ["SK-002"],
     "required_facts": [
       "eid_suitable",
-      "festive_items_available"
+      "festive_shalwar_kameez"
     ],
     "fact_matches": {
       "eid_suitable": ["Eid", "festive"],
-      "festive_items_available": ["shalwar kameez"]
+      "festive_shalwar_kameez": ["Shalwar Kameez"]
     },
     "difficulty": "easy"
   },

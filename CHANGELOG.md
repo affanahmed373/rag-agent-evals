@@ -4,6 +4,9 @@ A record of this eval repo. Scores below were produced by a local run of the RAG
 
 ## 2026-12-03
 
+- Ran `--agent both` against the local spice-shop API and the clothing agent with `LLM_PROVIDER=mock`. Spice-shop passed 4/4. The retail mock passed 5/20 (q001–q005), fact coverage 0.30. Cost was not returned.
+- Rewrote q006–q008 expected answers to match the current catalog: no XXL, largest size XL, festive items for Eid, and a real lawn suit plus waistcoat set for a summer wedding.
+
 - Roadmap item 6, in part. `python scripts/run_eval.py --agent both` scores the spice-shop golden file and the retail golden file in one report. CI starts the clothing agent with `LLM_PROVIDER=mock` and Qdrant, then scores that file. The spice-shop job still fails below pass rate 1.0. The retail job records the mock's real pass rate and does not require 1.0. The README retail row is still empty until that run is saved.
 
 - The eval gate writes `docs/index.html` from the spice-shop run and deploys that file to GitHub Pages on a push to `main`. The 2026-12-03 publish is live at https://affanahmed373.github.io/rag-agent-evals/ and shows 4/4 passed. Pull requests still run the gate and do not publish. The page contains scores and golden questions, and no API key.

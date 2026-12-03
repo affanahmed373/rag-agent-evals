@@ -155,8 +155,9 @@ Spice-shop invoice agent, 3 December 2026. The runner called `eval_api.answer` i
 | Agent | Date | Questions | Passed | Fact coverage | RAGAS similarity | RAGAS BLEU | Latency | Cost (EUR) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | spice-shop | 2026-12-03 | 4 | 4 | 1.00 | 1.00 | 1.00 | 1657 ms on the first question, then under 1 ms | not returned |
+| retail, mock | 2026-12-03 | 20 | 5 | 0.30 | 0.42 | 0.25 | 45 ms mean | not returned |
 
-Latency is the client round trip. The first question loads the demo bills. Cost is in euros and is empty because the invoice API returns no euro amount. A dollar figure is not converted or relabelled. The retail clothing agent has no saved run: `/chat` ignores `provider` and has no retrieval-mode field, and it was not running for this table. Faithfulness, context precision, and context recall were not scored.
+Latency is the client round trip. The spice-shop first question loads the demo bills. Cost is in euros and is empty because neither API returned `cost_eur`. A dollar figure is not converted or relabelled. The retail row is one local run of `LLM_PROVIDER=mock` through `/chat`. q001–q005 passed. q006–q020 failed because the mock has no catalog answers: it does not read the retrieved products. q006, q007, and q008 expected answers now match `products.json` (no XXL, no bridal lehenga, no shawl). `/chat` still ignores `provider` and has no retrieval-mode field. Faithfulness, context precision, and context recall were not scored.
 
 The same run calls RAGAS `NonLLMStringSimilarity` and `BleuScore` on the reply and `expected_answer`. Those values sit under `ragas` and do not decide `passed`. Faithfulness, context precision, and context recall are skipped: the chat response has no chunk text, and those metrics need a judge model.
 

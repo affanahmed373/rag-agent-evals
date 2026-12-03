@@ -46,7 +46,7 @@ Proves: a reusable eval harness, not a one-off script.
 - [x] Spice shop golden set from the synthetic demo bills, with exact expected prices and totals. Four questions.
 - [x] One command scores both agents: `python scripts/run_eval.py --agent both`. It writes one report with a spice-shop section and a retail section.
 - [x] CI runs both. The spice-shop job keeps the pass-rate bar at 1.0. The retail job starts `multi-cloud-retail-agent` with `LLM_PROVIDER=mock` and Qdrant, then scores `offline/data/golden_qa.json`. That pass rate is the mock's real score. It is not gated at 1.0.
-- [ ] README results table with one row per agent. The spice-shop row is there. The retail row waits for the first saved retail run.
+- [x] README results table with one row per agent. Spice-shop on 2026-12-03 passed 4/4. The retail mock the same day passed 5/20 (q001–q005), fact coverage 0.30. The other 15 need a real model because the mock does not read the catalog.
 
 ## 7. Dataset growth (priority: medium)
 - [ ] Add Urdu and German questions, multi-turn questions and adversarial questions.
