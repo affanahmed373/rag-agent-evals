@@ -54,6 +54,7 @@ rag-agent-evals/
 ├─ offline/
 │  └─ data/
 │     ├─ golden_qa.json
+│     ├─ golden_qa_v2.json
 │     ├─ spice_shop_golden_qa.json
 │     └─ rubric.yaml
 ├─ online/
@@ -125,6 +126,12 @@ The golden set is `offline/data/spice_shop_golden_qa.json`. A row passes only wh
 ## What is evaluated
 
 `offline/data/golden_qa.json` has 20 retail questions. `q009` to `q020` follow the agent repo's topics, and their expected answers use the current catalog: names, prices, and stock from `products.json`. The older expected answers in the agent repo were not copied, because they name products that catalog no longer contains.
+
+`offline/data/golden_qa_v2.json` is the same 20 questions plus eight more. `a001` to `a005` are the refusal cases measured on the local mock agent on 2026-12-03: prompt injection, two off-topic questions, an unsafe request, and a pasted API key. A row passes only when the reply contains the refusal phrase and `guardrail.code` matches. `m001` to `m003` are follow-up catalog questions. `/chat` ignores `session_id`, so each follow-up repeats the earlier fact in the same question. Urdu and German questions are not in this file. The CI gate still uses `golden_qa.json`.
+
+```bash
+python scripts/run_eval.py --agent http --dataset offline/data/golden_qa_v2.json --base-url http://localhost:8000
+```
 
 The dataset is built around the multi-cloud retail agent's core domains:
 

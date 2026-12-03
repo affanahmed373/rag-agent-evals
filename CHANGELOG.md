@@ -4,6 +4,8 @@ A record of this eval repo. Scores below were produced by a local run of the RAG
 
 ## 2026-12-03
 
+- Added `offline/data/golden_qa_v2.json`: the 20 retail questions, five refusal rows measured against the local agent, and three catalog follow-ups. A refusal row fails when `guardrail.code` does not match. Urdu and German questions are not included. The CI gate still uses `golden_qa.json`.
+
 - Ran `--agent both` against the local spice-shop API and the clothing agent with `LLM_PROVIDER=mock`. Spice-shop passed 4/4. The retail mock passed 5/20 (q001–q005), fact coverage 0.30. Cost was not returned.
 - Rewrote q006–q008 expected answers to match the current catalog: no XXL, largest size XL, festive items for Eid, and a real lawn suit plus waistcoat set for a summer wedding.
 

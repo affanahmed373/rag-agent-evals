@@ -49,5 +49,7 @@ Proves: a reusable eval harness, not a one-off script.
 - [x] README results table with one row per agent. Spice-shop on 2026-12-03 passed 4/4. The retail mock the same day passed 5/20 (q001–q005), fact coverage 0.30. The other 15 need a real model because the mock does not read the catalog.
 
 ## 7. Dataset growth (priority: medium)
-- [ ] Add Urdu and German questions, multi-turn questions and adversarial questions.
-- [ ] Version the dataset (`golden_qa_v2.json`) and note changes in the README.
+- [x] Adversarial questions in `offline/data/golden_qa_v2.json`: injection, off-topic, unsafe, and a pasted API key. Pass requires the measured refusal phrase and `guardrail.code`.
+- [x] Three follow-up catalog questions, `m001` to `m003`. Each question repeats the earlier fact, because `/chat` ignores `session_id`.
+- [ ] Add Urdu and German questions.
+- [x] Version the dataset (`golden_qa_v2.json`) and note changes in the README. The CI gate still scores `golden_qa.json`.

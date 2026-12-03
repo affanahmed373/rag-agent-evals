@@ -38,6 +38,20 @@ def exact_match(answer: str, expected_answer: str) -> bool:
     return bool(expected) and expected in answer
 
 
+def guardrail_matches(item: dict[str, Any], answer_payload: dict[str, Any]) -> bool:
+    """True when the row does not name a guardrail, or the reply has that code."""
+    expected = item.get("expect_guardrail")
+    if not expected:
+        return True
+    actual = answer_payload.get("guardrail") or {}
+    if "blocked" in expected and bool(actual.get("blocked")) is not bool(expected["blocked"]):
+        return False
+    code = expected.get("code")
+    if code is not None and actual.get("code") != code:
+        return False
+    return True
+
+
 def row_passed(*, agent: str, exact: bool, facts_score: float, expected_answer: str) -> bool:
     """Spice-shop rows with an expected answer pass only on that exact substring.
 
@@ -63,7 +77,8 @@ def score_item(item: dict[str, Any], answer: str, answer_payload: dict[str, Any]
         "fact_matches": phrases,
         "facts_coverage": coverage,
         "exact_match": matched,
-        "passed": row_passed(agent=agent, exact=matched, facts_score=coverage, expected_answer=expected),
+        "passed": row_passed(agent=agent, exact=matched, facts_score=coverage, expected_answer=expected)
+        and guardrail_matches(item, answer_payload),
         "sources": answer_payload.get("sources", []),
         "guardrail": answer_payload.get("guardrail", {"blocked": False}),
     }

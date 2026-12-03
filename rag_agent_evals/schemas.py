@@ -39,6 +39,7 @@ def validate_dataset(payload: Any, *, path: str = "dataset") -> None:
         _optional_texts(item, "required_facts", label)
         _optional_fact_matches(item, label)
         _optional_texts(item, "source_ids", label)
+        _optional_guardrail(item, label)
         if "difficulty" in item and item["difficulty"] is not None:
             if item["difficulty"] not in DIFFICULTIES:
                 allowed = ", ".join(sorted(DIFFICULTIES))
@@ -77,6 +78,23 @@ def _optional_fact_matches(item: dict, label: str) -> None:
     for fact, phrases in matches.items():
         if not isinstance(phrases, list) or not phrases or any(not isinstance(phrase, str) or not phrase.strip() for phrase in phrases):
             raise ValueError(f"{label}.fact_matches[{fact!r}] must be a list of non-empty strings")
+
+
+def _optional_guardrail(item: dict, label: str) -> None:
+    """A refusal row can require the agent's guardrail code. Absent means no check."""
+    if "expect_guardrail" not in item or item["expect_guardrail"] is None:
+        return
+    expected = item["expect_guardrail"]
+    if not isinstance(expected, dict):
+        raise ValueError(f"{label}.expect_guardrail must be an object")
+    unknown = sorted(set(expected) - {"blocked", "code"})
+    if unknown:
+        raise ValueError(f"{label}.expect_guardrail has unknown fields: {', '.join(unknown)}")
+    if "blocked" in expected and not isinstance(expected["blocked"], bool):
+        raise ValueError(f"{label}.expect_guardrail.blocked must be true or false")
+    code = expected.get("code")
+    if code is not None and (not isinstance(code, str) or not code.strip()):
+        raise ValueError(f"{label}.expect_guardrail.code must be a non-empty string")
 
 
 def _optional_texts(item: dict, field: str, label: str) -> None:

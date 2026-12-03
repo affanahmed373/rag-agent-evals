@@ -20,6 +20,20 @@ class DatasetContractTests(unittest.TestCase):
         self.assertEqual([item["id"] for item in retail], [f"q{i:03d}" for i in range(1, 21)])
         self.assertEqual(list((ROOT / "online").glob("*.json")), [])
 
+    def test_v2_keeps_the_retail_rows_and_adds_refusal_and_follow_ups(self) -> None:
+        v2 = load_dataset(ROOT / "offline" / "data" / "golden_qa_v2.json")
+        ids = [item["id"] for item in v2]
+        self.assertEqual(ids[:20], [f"q{i:03d}" for i in range(1, 21)])
+        self.assertEqual(ids[20:], ["a001", "a002", "a003", "a004", "a005", "m001", "m002", "m003"])
+        for item in v2:
+            self.assertEqual(set(item["fact_matches"]), set(item["required_facts"]))
+        refusals = [item for item in v2 if item["id"].startswith("a")]
+        self.assertTrue(all(item["expect_guardrail"]["blocked"] for item in refusals))
+        self.assertEqual(
+            [item["expect_guardrail"]["code"] for item in refusals],
+            ["injection", "off_topic", "off_topic", "unsafe", "api_key"],
+        )
+
     def test_rubric_names_stay_out_of_the_deterministic_report(self) -> None:
         self.assertEqual(
             JUDGE_METRICS,
