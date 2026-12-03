@@ -34,22 +34,34 @@ def call_spice_shop(root: Path, query: str) -> Dict[str, Any]:
     return {"answer": answer(query), "sources": [], "tool_info": "invoice_lines", "guardrail": {"blocked": False}}
 
 
-def call_agent(base_url: str, chat_path: str, query: str, provider: str | None = None) -> Dict[str, Any]:
+def call_agent(
+    base_url: str,
+    chat_path: str,
+    query: str,
+    provider: str | None = None,
+    retrieval_mode: str | None = None,
+) -> Dict[str, Any]:
     url = base_url.rstrip("/") + (chat_path if chat_path.startswith("/") else f"/{chat_path}")
     payload: Dict[str, Any] = {"query": query}
     if provider:
         payload["provider"] = provider
+    if retrieval_mode:
+        payload["retrieval_mode"] = retrieval_mode
 
     response = requests.post(url, json=payload, timeout=120)
     response.raise_for_status()
     data = response.json()
-    return {
+    forwarded: Dict[str, Any] = {
         "answer": data.get("answer", ""),
         "sources": data.get("sources", []),
         "tool_info": data.get("tool_info", ""),
         "guardrail": data.get("guardrail", {"blocked": False}),
         "cost_eur": data.get("cost_eur"),
     }
+    for key in ("contexts", "retrieved_contexts", "context_chunks", "retrieval_mode", "provider"):
+        if key in data and data[key] is not None:
+            forwarded[key] = data[key]
+    return forwarded
 
 
 def _timed(call: Callable[[], Dict[str, Any]]) -> tuple[Dict[str, Any], float]:
@@ -58,7 +70,7 @@ def _timed(call: Callable[[], Dict[str, Any]]) -> tuple[Dict[str, Any], float]:
     return payload, round((time.perf_counter() - started) * 1000, 1)
 
 
-def run_eval(base_url: str, chat_path: str, provider: str | None, dataset_path: str | Path, limit: int | None, agent: str = "http", spice_shop_root: Path | None = None, judge: bool = False, complete: Callable[[str], str] | None = None) -> Dict[str, Any]:
+def run_eval(base_url: str, chat_path: str, provider: str | None, dataset_path: str | Path, limit: int | None, agent: str = "http", spice_shop_root: Path | None = None, judge: bool = False, complete: Callable[[str], str] | None = None, retrieval_mode: str | None = None) -> Dict[str, Any]:
     dataset = load_dataset(dataset_path)
     if limit is not None:
         dataset = dataset[:limit]
@@ -71,11 +83,23 @@ def run_eval(base_url: str, chat_path: str, provider: str | None, dataset_path: 
             answer_payload, latency_ms = _timed(lambda: call_spice_shop(spice_shop_root, item["question"]))
         else:
             answer_payload, latency_ms = _timed(
-                lambda: call_agent(base_url, chat_path, item["question"], provider=provider)
+                lambda: call_agent(
+                    base_url,
+                    chat_path,
+                    item["question"],
+                    provider=provider,
+                    retrieval_mode=retrieval_mode,
+                )
             )
         row = score_item(item, answer_payload["answer"], answer_payload, agent=agent)
         row["latency_ms"] = latency_ms
         row["cost_eur"] = question_cost_eur(answer_payload)
+        if answer_payload.get("provider"):
+            row["provider"] = answer_payload["provider"]
+        if answer_payload.get("retrieval_mode"):
+            row["retrieval_mode"] = answer_payload["retrieval_mode"]
+        elif retrieval_mode:
+            row["retrieval_mode"] = retrieval_mode
         contexts = retrieved_texts(answer_payload)
         row["ragas"] = score_against_reference(
             response=row["answer"],
@@ -180,6 +204,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--base-url", default="http://localhost:8000", help="Base URL for the agent API")
     parser.add_argument("--chat-path", default="/chat", help="Chat endpoint path")
     parser.add_argument("--provider", default=None, help="Provider name to pass through to the agent")
+    parser.add_argument("--retrieval-mode", default=None, help="Retrieval mode to pass through to the agent")
     parser.add_argument("--agent", choices=["http", "spice-shop", "both"], default="http", help="http calls a retail /chat API; spice-shop calls eval_api.answer; both scores the two agents")
     parser.add_argument("--spice-shop-root", default=None, help="Path to spice-shop-invoice-agent. Defaults to the sibling directory.")
     parser.add_argument("--dataset", default=None, help="Path to the JSON dataset")
@@ -191,7 +216,7 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def run_both(base_url: str, chat_path: str, provider: str | None, limit: int | None, spice_shop_root: Path, judge: bool = False, complete: Callable[[str], str] | None = None) -> Dict[str, Any]:
+def run_both(base_url: str, chat_path: str, provider: str | None, limit: int | None, spice_shop_root: Path, judge: bool = False, complete: Callable[[str], str] | None = None, retrieval_mode: str | None = None) -> Dict[str, Any]:
     """Score the spice-shop golden file and the retail golden file in one report."""
     shared = {
         "base_url": base_url,
@@ -201,6 +226,7 @@ def run_both(base_url: str, chat_path: str, provider: str | None, limit: int | N
         "spice_shop_root": spice_shop_root,
         "judge": judge,
         "complete": complete,
+        "retrieval_mode": retrieval_mode,
     }
     spice = run_eval(
         **shared,
@@ -223,6 +249,8 @@ def _summary_line(results: Dict[str, Any], output_path: Path, html: str | None) 
         "pass_rate": results["pass_rate"],
         "average_facts_coverage": results["average_facts_coverage"],
         "average_latency_ms": results.get("average_latency_ms"),
+        "provider": results.get("provider"),
+        "retrieval_mode": results.get("retrieval_mode"),
         "average_cost_eur": results.get("average_cost_eur"),
         "average_ragas_similarity": results.get("average_ragas_similarity"),
         "average_ragas_bleu": results.get("average_ragas_bleu"),
@@ -253,6 +281,7 @@ def main() -> None:
             limit=args.limit,
             spice_shop_root=spice_root,
             judge=args.judge,
+            retrieval_mode=args.retrieval_mode,
         )
     else:
         results = run_eval(
@@ -264,6 +293,7 @@ def main() -> None:
             agent=args.agent,
             spice_shop_root=spice_root,
             judge=args.judge,
+            retrieval_mode=args.retrieval_mode,
         )
 
     output_path = Path(args.output)

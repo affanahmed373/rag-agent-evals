@@ -135,6 +135,20 @@ def summarize(
     ]
     if items and len(judge_scores) == len(items):
         report["average_judge_score"] = round(sum(judge_scores) / len(judge_scores), 2)
+    reported_providers = [
+        row.get("provider")
+        for row in items
+        if isinstance(row.get("provider"), str) and row["provider"].strip()
+    ]
+    if reported_providers and all(name == reported_providers[0] for name in reported_providers):
+        report["provider"] = reported_providers[0]
+    reported_modes = [
+        row.get("retrieval_mode")
+        for row in items
+        if isinstance(row.get("retrieval_mode"), str) and row["retrieval_mode"].strip()
+    ]
+    if reported_modes and all(mode == reported_modes[0] for mode in reported_modes):
+        report["retrieval_mode"] = reported_modes[0]
     report["average_latency_ms"] = _numeric_average(items, "latency_ms")
     report["average_cost_eur"] = _numeric_average(items, "cost_eur")
     if ragas_loader_note:

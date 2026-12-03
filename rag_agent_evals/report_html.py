@@ -90,6 +90,8 @@ def _render_one(report: dict[str, Any], *, in_suite: bool = False) -> str:
             _cells(["RAGAS BLEU", report.get("average_ragas_bleu")]),
             _cells(["Judge average", judge_text]),
             _cells(["Judge model", judge_model or "not called"]),
+            _cells(["Provider", report.get("provider") or "not returned"]),
+            _cells(["Retrieval", report.get("retrieval_mode") or "not returned"]),
             _cells(["Mean latency (ms)", report.get("average_latency_ms")]),
             _cells(["Cost (EUR)", cost_text]),
         ]
@@ -179,8 +181,23 @@ def _gaps(report: dict[str, Any], agreement: dict[str, Any], *, in_suite: bool =
             "Groundedness and the RAGAS context metrics have no retrieved chunk text. "
             "Faithfulness, context precision, and context recall stay skipped."
         )
+    elif rows and any(
+        any(
+            skipped.get("metric") in {"faithfulness", "context_precision", "context_recall"}
+            for skipped in (row.get("ragas") or {}).get("skipped") or []
+            if isinstance(skipped, dict)
+        )
+        for row in rows
+    ):
+        gaps.append(
+            "Chunk text is on the response. Faithfulness, context precision, and context recall still need an LLM judge, and this offline run does not call one."
+        )
     if report.get("average_cost_eur") is None:
         gaps.append("Cost in euros is empty. The response had no cost_eur field, and a dollar amount is not converted.")
+    if report.get("agent") == "http" and not report.get("provider"):
+        gaps.append("The chat response did not name a provider, so there is no provider row.")
+    if report.get("agent") == "http" and not report.get("retrieval_mode"):
+        gaps.append("Retrieval mode was not on the chat response, so there is no retrieval row.")
     if report.get("agent") != "http" and not in_suite:
         gaps.append("The retail clothing agent is not in this file. Its /chat run, provider rows, and retrieval mode are still missing.")
     gaps.append("Langfuse keys are not used by this report. Live traces are not shown here.")
