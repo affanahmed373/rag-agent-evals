@@ -3,10 +3,13 @@
 Planned improvements. Each item lists the skill it proves and what "done" means.
 Add the skill to the CV only after the item is pushed.
 
+Finish the high-priority items before the medium ones. Item 6 now has one command and a CI job for each agent. The retail README row waits for the first saved mock run. Judge agreement waits on hand labels. Euro cost waits on a `cost_eur` field.
+
 ## Frontend showcase and hosting
 - Frontend: none. No Gradio, Streamlit, Next.js, or Grafana in this repo. The shops already have Gradio. The governance gateway already has the public Next.js console.
-- Hosting: GitHub Pages for the static HTML report of each offline run, plus the README results table and CI badge. Pages has no server and no API keys.
-- Online traces: Langfuse Cloud, fed by the retail agent and the gateway. Not a second site deployed from this repo.
+- Hosting: GitHub Pages for the static HTML report, plus the README results table and CI badge. The spice-shop page is https://affanahmed373.github.io/rag-agent-evals/. Pages has no server and no API keys.
+- Online traces: Langfuse Cloud, fed by the retail agent and the gateway. This repo does not upload a dataset there. An offline Langfuse dataset is possible later and is not the current task.
+- MLflow: skipped. The Pages report and the Langfuse traces cover the scores and the live calls.
 
 ## 1. Publish results (priority: high)
 Proves: evaluation with real numbers.
@@ -34,17 +37,16 @@ Proves: CI/CD release gates for LLM apps.
 - [x] Publish the HTML report of each main-branch spice-shop run to GitHub Pages. The 2026-12-03 publish is at https://affanahmed373.github.io/rag-agent-evals/. The page has scores and golden questions and no API key. Pull requests do not publish.
 
 ## 5. MLflow tracking (priority: medium)
-Proves: MLflow experiment tracking.
-- [ ] Log each eval run (provider, model, retrieval mode, prompt version) as an MLflow run with metrics and the JSON report as an artefact.
-- [ ] Screenshot of the comparison view in the README.
+Skipped. Do not add MLflow or Grafana. Offline scores stay on the Pages report. Live traces stay in Langfuse Cloud.
 
 ## 6. One harness for both shop agents (priority: high)
 Proves: a reusable eval harness, not a one-off script.
-- [ ] Take over `backend/eval/` from `multi-cloud-retail-agent` so there is one golden set and one judge.
-- [ ] Agent adapters: the clothing agent over HTTP (`/chat`) and `spice-shop-invoice-agent` over its Python API.
-- [ ] Spice shop golden set from the synthetic demo bills, with exact expected prices and totals.
-- [ ] README results table with one row per agent.
-Done when: one command scores both agents and CI runs both.
+- [x] Retail golden questions `q001` to `q020` live in `offline/data/golden_qa.json`. `q009` to `q020` were rewritten against the current catalog. `multi-cloud-retail-agent/backend/eval/` still has its own copy.
+- [x] Agent adapters, as separate commands: the clothing agent over HTTP (`/chat`) and `spice-shop-invoice-agent` over `eval_api.answer`.
+- [x] Spice shop golden set from the synthetic demo bills, with exact expected prices and totals. Four questions.
+- [x] One command scores both agents: `python scripts/run_eval.py --agent both`. It writes one report with a spice-shop section and a retail section.
+- [x] CI runs both. The spice-shop job keeps the pass-rate bar at 1.0. The retail job starts `multi-cloud-retail-agent` with `LLM_PROVIDER=mock` and Qdrant, then scores `offline/data/golden_qa.json`. That pass rate is the mock's real score. It is not gated at 1.0.
+- [ ] README results table with one row per agent. The spice-shop row is there. The retail row waits for the first saved retail run.
 
 ## 7. Dataset growth (priority: medium)
 - [ ] Add Urdu and German questions, multi-turn questions and adversarial questions.

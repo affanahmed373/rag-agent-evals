@@ -180,7 +180,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--base-url", default="http://localhost:8000", help="Base URL for the agent API")
     parser.add_argument("--chat-path", default="/chat", help="Chat endpoint path")
     parser.add_argument("--provider", default=None, help="Provider name to pass through to the agent")
-    parser.add_argument("--agent", choices=["http", "spice-shop"], default="http", help="http calls a retail /chat API; spice-shop calls eval_api.answer")
+    parser.add_argument("--agent", choices=["http", "spice-shop", "both"], default="http", help="http calls a retail /chat API; spice-shop calls eval_api.answer; both scores the two agents")
     parser.add_argument("--spice-shop-root", default=None, help="Path to spice-shop-invoice-agent. Defaults to the sibling directory.")
     parser.add_argument("--dataset", default=None, help="Path to the JSON dataset")
     parser.add_argument("--limit", type=int, default=None, help="Optional limit for number of eval rows")
@@ -191,35 +191,32 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def main() -> None:
-    load_dotenv(ROOT / ".env")
-    args = parse_args()
-    if args.dataset is None:
-        args.dataset = (
-            "offline/data/spice_shop_golden_qa.json"
-            if args.agent == "spice-shop"
-            else "offline/data/golden_qa.json"
-        )
-    spice_root = Path(args.spice_shop_root) if args.spice_shop_root else ROOT.parent / "spice-shop-invoice-agent"
-    results = run_eval(
-        base_url=args.base_url,
-        chat_path=args.chat_path,
-        provider=args.provider,
-        dataset_path=Path(args.dataset),
-        limit=args.limit,
-        agent=args.agent,
-        spice_shop_root=spice_root,
-        judge=args.judge,
+def run_both(base_url: str, chat_path: str, provider: str | None, limit: int | None, spice_shop_root: Path, judge: bool = False, complete: Callable[[str], str] | None = None) -> Dict[str, Any]:
+    """Score the spice-shop golden file and the retail golden file in one report."""
+    shared = {
+        "base_url": base_url,
+        "chat_path": chat_path,
+        "provider": provider,
+        "limit": limit,
+        "spice_shop_root": spice_shop_root,
+        "judge": judge,
+        "complete": complete,
+    }
+    spice = run_eval(
+        **shared,
+        dataset_path=ROOT / "offline" / "data" / "spice_shop_golden_qa.json",
+        agent="spice-shop",
     )
+    retail = run_eval(
+        **shared,
+        dataset_path=ROOT / "offline" / "data" / "golden_qa.json",
+        agent="http",
+    )
+    return {"agents": [spice, retail]}
 
-    output_path = Path(args.output)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    with output_path.open("w", encoding="utf-8") as handle:
-        json.dump(results, handle, ensure_ascii=False, indent=2)
-    if args.html:
-        write_report(results, args.html)
 
-    print(json.dumps({
+def _summary_line(results: Dict[str, Any], output_path: Path, html: str | None) -> Dict[str, Any]:
+    return {
         "agent": results["agent"],
         "count": results["count"],
         "passed": results["passed"],
@@ -232,9 +229,55 @@ def main() -> None:
         "average_judge_score": results.get("average_judge_score"),
         "judge_provider": results.get("judge_provider"),
         "output": str(output_path),
-        "html": args.html,
-    }, ensure_ascii=False, indent=2))
-    require_pass_rate(results["pass_rate"], args.min_pass_rate)
+        "html": html,
+    }
+
+
+def main() -> None:
+    load_dotenv(ROOT / ".env")
+    args = parse_args()
+    if args.agent == "both" and args.dataset is not None:
+        raise SystemExit("--agent both uses the two golden files. Do not pass --dataset.")
+    if args.dataset is None and args.agent != "both":
+        args.dataset = (
+            "offline/data/spice_shop_golden_qa.json"
+            if args.agent == "spice-shop"
+            else "offline/data/golden_qa.json"
+        )
+    spice_root = Path(args.spice_shop_root) if args.spice_shop_root else ROOT.parent / "spice-shop-invoice-agent"
+    if args.agent == "both":
+        results = run_both(
+            base_url=args.base_url,
+            chat_path=args.chat_path,
+            provider=args.provider,
+            limit=args.limit,
+            spice_shop_root=spice_root,
+            judge=args.judge,
+        )
+    else:
+        results = run_eval(
+            base_url=args.base_url,
+            chat_path=args.chat_path,
+            provider=args.provider,
+            dataset_path=Path(args.dataset),
+            limit=args.limit,
+            agent=args.agent,
+            spice_shop_root=spice_root,
+            judge=args.judge,
+        )
+
+    output_path = Path(args.output)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    with output_path.open("w", encoding="utf-8") as handle:
+        json.dump(results, handle, ensure_ascii=False, indent=2)
+    if args.html:
+        write_report(results, args.html)
+
+    reports = results["agents"] if "agents" in results else [results]
+    lines = [_summary_line(report, output_path, args.html) for report in reports]
+    print(json.dumps(lines if len(lines) > 1 else lines[0], ensure_ascii=False, indent=2))
+    for report in reports:
+        require_pass_rate(report["pass_rate"], args.min_pass_rate)
 
 
 if __name__ == "__main__":

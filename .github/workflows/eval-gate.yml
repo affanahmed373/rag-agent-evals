@@ -58,3 +58,47 @@ jobs:
       - name: Publish the report
         id: deployment
         uses: actions/deploy-pages@v4
+
+  retail:
+    runs-on: ubuntu-latest
+    services:
+      qdrant:
+        image: qdrant/qdrant:v1.12.5
+        ports:
+          - 6333:6333
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          repository: affanahmed373/multi-cloud-retail-agent
+          path: multi-cloud-retail-agent
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install eval dependencies
+        run: pip install -r requirements.txt
+
+      - name: Install the clothing agent
+        working-directory: multi-cloud-retail-agent
+        run: pip install fastapi uvicorn pydantic python-dotenv rank-bm25 boto3 google-cloud-aiplatform qdrant-client sentence-transformers langchain langgraph langfuse gradio "langchain-text-splitters>=1.1.2"
+
+      - name: Start the clothing agent
+        working-directory: multi-cloud-retail-agent
+        env:
+          LLM_PROVIDER: mock
+        run: |
+          uvicorn backend.api.main:app --host 127.0.0.1 --port 8000 > /tmp/retail.log 2>&1 &
+          for _ in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:8000/health; then
+              exit 0
+            fi
+            sleep 10
+          done
+          cat /tmp/retail.log
+          exit 1
+
+      - name: Retail eval
+        run: python scripts/run_eval.py --agent http --base-url http://127.0.0.1:8000 --output retail-results.json

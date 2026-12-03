@@ -112,6 +112,12 @@ The same runner scores `spice-shop-invoice-agent` through its Python API. Answer
 python scripts/run_eval.py --agent spice-shop --spice-shop-root ../spice-shop-invoice-agent
 ```
 
+Score both agents in one report. The clothing agent must already be listening. `/chat` still ignores `provider`, so start that process with `LLM_PROVIDER=mock` when you want the local mock.
+
+```bash
+python scripts/run_eval.py --agent both --spice-shop-root ../spice-shop-invoice-agent --base-url http://localhost:8000
+```
+
 Add `--judge --html docs/index.html` to score the rubric and refresh the local page. The page is a static file. It is not a server.
 
 The golden set is `offline/data/spice_shop_golden_qa.json`. A row passes only when `expected_answer` appears in the reply. Run this with the spice shop's dependencies installed (`pdfplumber`, `pydantic`, and the rest of that project).

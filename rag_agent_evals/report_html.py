@@ -15,6 +15,59 @@ def write_report(report: dict[str, Any], path: str | Path) -> None:
 
 
 def render_report(report: dict[str, Any]) -> str:
+    if "agents" in report:
+        return _render_suite(report)
+    return _render_one(report)
+
+
+def _render_suite(report: dict[str, Any]) -> str:
+    agents = list(report["agents"])
+    header = "\n".join(
+        _cells([
+            item.get("agent"),
+            item.get("count"),
+            f"{item.get('passed')} of {item.get('count')}",
+            item.get("pass_rate"),
+            item.get("average_facts_coverage"),
+            "not returned" if item.get("average_cost_eur") is None else item.get("average_cost_eur"),
+        ])
+        for item in agents
+    )
+    sections = "\n".join(_render_one(item, in_suite=True) for item in agents)
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Both shop agents</title>
+  <style>
+    body {{ font-family: Georgia, serif; max-width: 52rem; margin: 2rem auto; padding: 0 1rem; background: #fff; color: #1a1a1a; line-height: 1.45; }}
+    table {{ border-collapse: collapse; width: 100%; margin: 0.5rem 0 1.5rem; }}
+    th, td {{ text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid #ccc; vertical-align: top; }}
+    th {{ font-weight: 600; }}
+    .bar {{ background: #e6e6e6; height: 0.55rem; width: 6rem; }}
+    .bar > span {{ display: block; background: #1a1a1a; height: 0.55rem; }}
+    code {{ font-family: Consolas, monospace; font-size: 0.92em; }}
+  </style>
+</head>
+<body>
+  <h1>Both shop agents</h1>
+  <p>One offline run. Pass or fail comes from the expected answer or fact coverage. The judge score does not change it.</p>
+  <table>
+    <thead>
+      <tr><th>Agent</th><th>Questions</th><th>Passed</th><th>Pass rate</th><th>Fact coverage</th><th>Cost (EUR)</th></tr>
+    </thead>
+    <tbody>
+      {header}
+    </tbody>
+  </table>
+  {sections}
+</body>
+</html>
+"""
+
+
+def _render_one(report: dict[str, Any], *, in_suite: bool = False) -> str:
     rows = list(report.get("results") or [])
     agreement = judge_agreement(rows)
     agent = _text(report.get("agent") or "eval")
@@ -26,6 +79,8 @@ def render_report(report: dict[str, Any]) -> str:
     cost_text = "not returned" if cost is None else str(cost)
     judge_text = "not scored" if average_judge is None else str(average_judge)
     title = f"{agent} eval"
+    h_agent = "h2" if in_suite else "h1"
+    h_section = "h3" if in_suite else "h2"
     summary_rows = "\n".join(
         [
             _cells(["Questions", count]),
@@ -41,8 +96,37 @@ def render_report(report: dict[str, Any]) -> str:
     )
     question_blocks = "\n".join(_question_block(row) for row in rows)
     dimension_rows = "\n".join(_dimension_row(name, rows) for name in JUDGE_METRICS)
-    gaps = "\n".join(f"<li>{html.escape(item)}</li>" for item in _gaps(report, agreement))
-    agreement_block = _agreement_block(agreement)
+    gaps = "\n".join(f"<li>{html.escape(item)}</li>" for item in _gaps(report, agreement, in_suite=in_suite))
+    agreement_block = _agreement_block(agreement, heading=h_section)
+    body = f"""
+  <{h_agent}>{html.escape(title)}</{h_agent}>
+  <p>Local offline report. Pass or fail comes from the expected answer or fact coverage. The judge score does not change it. Source: the results file for <code>{html.escape(agent)}</code>.</p>
+  <table>
+    <tbody>
+      {summary_rows}
+    </tbody>
+  </table>
+  <p>{html.escape(_latency_note(report, rows))}</p>
+  <{h_section}>Judge score by dimension</{h_section}>
+  <p>Each score is 1, 3, or 5. The bar length is that score out of 5.</p>
+  <table>
+    <thead>
+      <tr><th>Dimension</th><th>Mean</th><th></th></tr>
+    </thead>
+    <tbody>
+      {dimension_rows}
+    </tbody>
+  </table>
+  <{h_section}>Each question</{h_section}>
+  {question_blocks}
+  {agreement_block}
+  <{h_section}>What this report cannot tell you</{h_section}>
+  <ul>
+    {gaps}
+  </ul>
+"""
+    if in_suite:
+        return body
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -60,40 +144,16 @@ def render_report(report: dict[str, Any]) -> str:
   </style>
 </head>
 <body>
-  <h1>{html.escape(title)}</h1>
-  <p>Local offline report. Pass or fail comes from the expected answer or fact coverage. The judge score does not change it. Source: the results file for <code>{html.escape(agent)}</code>.</p>
-  <table>
-    <tbody>
-      {summary_rows}
-    </tbody>
-  </table>
-  <p>{html.escape(_latency_note(report, rows))}</p>
-  <h2>Judge score by dimension</h2>
-  <p>Each score is 1, 3, or 5. The bar length is that score out of 5.</p>
-  <table>
-    <thead>
-      <tr><th>Dimension</th><th>Mean</th><th></th></tr>
-    </thead>
-    <tbody>
-      {dimension_rows}
-    </tbody>
-  </table>
-  <h2>Each question</h2>
-  {question_blocks}
-  {agreement_block}
-  <h2>What this report cannot tell you</h2>
-  <ul>
-    {gaps}
-  </ul>
+{body}
 </body>
 </html>
 """
 
 
-def _agreement_block(agreement: dict[str, Any]) -> str:
+def _agreement_block(agreement: dict[str, Any], heading: str = "h2") -> str:
     if not agreement.get("measured"):
         reason = html.escape(str(agreement.get("reason") or "Judge agreement is not measured."))
-        return f"<h2>Judge agreement</h2><p>{reason}</p>"
+        return f"<{heading}>Judge agreement</{heading}><p>{reason}</p>"
     lines = [
         _cells(["Exact score match", agreement.get("exact_rate")]),
         _cells(["Rows matching on every dimension", agreement.get("full_row_rate")]),
@@ -102,10 +162,10 @@ def _agreement_block(agreement: dict[str, Any]) -> str:
     for name, stats in (agreement.get("by_dimension") or {}).items():
         lines.append(_cells([name, f"exact {stats['exact_rate']}, mean abs diff {stats['mean_abs_diff']}"]))
     body = "\n".join(lines)
-    return f"<h2>Judge agreement</h2><table><tbody>{body}</tbody></table>"
+    return f"<{heading}>Judge agreement</{heading}><table><tbody>{body}</tbody></table>"
 
 
-def _gaps(report: dict[str, Any], agreement: dict[str, Any]) -> list[str]:
+def _gaps(report: dict[str, Any], agreement: dict[str, Any], *, in_suite: bool = False) -> list[str]:
     rows = list(report.get("results") or [])
     gaps: list[str] = []
     if not agreement.get("measured"):
@@ -121,7 +181,7 @@ def _gaps(report: dict[str, Any], agreement: dict[str, Any]) -> list[str]:
         )
     if report.get("average_cost_eur") is None:
         gaps.append("Cost in euros is empty. The response had no cost_eur field, and a dollar amount is not converted.")
-    if report.get("agent") != "http":
+    if report.get("agent") != "http" and not in_suite:
         gaps.append("The retail clothing agent is not in this file. Its /chat run, provider rows, and retrieval mode are still missing.")
     gaps.append("Langfuse keys are not used by this report. Live traces are not shown here.")
     return gaps
