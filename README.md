@@ -154,7 +154,9 @@ Retail `required_facts` stay labels such as `ships_to_berlin`. `fact_matches` gi
 
 Phrases for shipping, returns, payment, and the size guide are the words in those policy files. Recommendation phrases use catalog words that are also in the expected answer: `wedding`, `lawn`, `formal`, `festive`, `shalwar kameez`. `XXL` is in the size guide. `products.json` has no XXL sizes and does not name Pastel Pink Kurta, Navy Blue Waistcoat Set, Charcoal Grey Kurta Pajama, or Eid, so those expected-answer details are not match phrases.
 
-`offline/data/rubric.yaml` lists correctness, groundedness, completeness, helpfulness, and tone for a later judge. The script does not fill those dimensions. Fact coverage decides the pass. RAGAS reference scores are stored beside it.
+`offline/data/rubric.yaml` lists correctness, groundedness, completeness, helpfulness, and tone. `python scripts/run_eval.py --judge` asks a model to score each one as 1, 3, or 5. Those scores are stored under `judge` and do not change `passed`. The CLI reads `.env`. If `JUDGE_PROVIDER` is unset and `DEEPSEEK_API_KEY` is the only judge key, the call goes to DeepSeek `deepseek-chat`. An OpenAI key uses `gpt-4o-mini`. With neither key the judge is skipped and no model is called.
+
+On 3 December 2026 the spice-shop set was scored with DeepSeek `deepseek-chat`. All 4 rows still passed. The average judge score was 3.8: correctness 5, groundedness 1, completeness 5, helpfulness 5, tone 3 on every question. Groundedness is 1 because that API returns no retrieved text. Judge agreement on hand-labelled answers is not measured yet. `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` are not read by this runner.
 
 `--provider` is sent on the request body. The current retail `/chat` schema reads `query` only, so that flag does not select a model until the agent accepts it. The response used here is `answer`, `sources`, `tool_info`, and `guardrail`. Latency, token counts, cost, model name, and retrieved chunk text are not on that response, so this repo does not report them.
 
@@ -197,7 +199,7 @@ GEMINI_API_KEY=
 DEEPSEEK_API_KEY=
 ```
 
-`scripts/run_eval.py` scores facts coverage against the agent URL. It does not call a judge, and it does not read these keys.
+`python scripts/run_eval.py` loads these from `.env` when you start it from the CLI. Fact coverage does not need a key. `--judge` uses `DEEPSEEK_API_KEY` or `OPENAI_API_KEY`. Langfuse keys in the same file are not read here. Live traces still come from the retail agent and the governance gateway.
 
 ## Deliverable intent
 

@@ -4,7 +4,7 @@ Batch scoring of the fixed golden questions. Run it when you want a report. It d
 
 - `data/golden_qa.json` — retail questions, expected answers, and fact phrases
 - `data/spice_shop_golden_qa.json` — invoice questions
-- `data/rubric.yaml` — judge dimensions for a later pass; the runner does not fill them
+- `data/rubric.yaml` — judge dimensions. `scripts/run_eval.py --judge` fills them and does not change `passed`
 
 `scripts/run_eval.py` calls the agent, then writes fact coverage and two RAGAS reference scores (string similarity and BLEU). A row passes or fails on fact coverage only. Faithfulness, context precision, and context recall are left unscored until the agent returns the retrieved chunk text.
 

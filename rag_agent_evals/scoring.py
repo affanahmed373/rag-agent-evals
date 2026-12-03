@@ -102,6 +102,14 @@ def summarize(
     if similarity is not None or bleu is not None:
         report["average_ragas_similarity"] = similarity
         report["average_ragas_bleu"] = bleu
+    judge_scores = [
+        float(judge["average_score"])
+        for row in items
+        if isinstance((judge := row.get("judge") or {}).get("average_score"), (int, float))
+        and not isinstance(judge["average_score"], bool)
+    ]
+    if items and len(judge_scores) == len(items):
+        report["average_judge_score"] = round(sum(judge_scores) / len(judge_scores), 2)
     report["average_latency_ms"] = _numeric_average(items, "latency_ms")
     report["average_cost_eur"] = _numeric_average(items, "cost_eur")
     if ragas_loader_note:

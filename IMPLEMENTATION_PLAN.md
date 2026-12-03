@@ -5,7 +5,7 @@ Source of truth for scope, order, and acceptance. The live agent stays in `multi
 ## Steps completed
 
 1. **Baseline runner.** `scripts/run_eval.py` loads a golden JSON file, POSTs each question to `{base-url}{chat-path}`, and scores `facts_coverage` (share of `required_facts` found in the answer, `_` treated as a space). A retail row passes at 0.75 or above. The script writes `results.json`.
-2. **Retail golden set and rubric.** `offline/data/golden_qa.json` has 8 questions (policy, inventory, recommendations). `offline/data/rubric.yaml` defines correctness, groundedness, completeness, helpfulness, and tone on a 1 / 3 / 5 scale. The runner does not call a judge.
+2. **Retail golden set and rubric.** `offline/data/golden_qa.json` has 8 questions (policy, inventory, recommendations). `offline/data/rubric.yaml` defines correctness, groundedness, completeness, helpfulness, and tone on a 1 / 3 / 5 scale. `--judge` fills those scores and does not change `passed`.
 3. **Spice-shop adapter.** `--agent spice-shop` calls `eval_api.answer` in the sibling `spice-shop-invoice-agent` repo. `offline/data/spice_shop_golden_qa.json` has 4 invoice questions whose `required_facts` are literal prices and invoice ids. Those rows pass only when `expected_answer` is contained in the reply.
 4. **Docs.** `README.md` and `ROADMAP.md` describe the split, the two commands, and later work (published results, judge, RAGAS, CI, MLflow).
 
@@ -47,7 +47,7 @@ No tests existed before phase 1. No results table is published. No judge, CI gat
 | 2. Offline RAG evaluation | Partial. Fact phrases are in place. RAGAS string similarity and BLEU score the reply against `expected_answer` and do not set `passed`. Faithfulness, context precision, and context recall stay skipped until `/chat` returns chunk text. |
 | 3. Model routing / provider benchmarks | Not started. Blocked on the agent honouring a provider (or an eval-only query param) and returning model, latency, and usage. |
 | 4. Security and governance evaluation | Not started. Guardrail `blocked` is stored and not yet asserted. |
-| 5. Optional Langfuse online evaluation | Not started. Keys in `.env.example` are unused here. The app repo already has its own Langfuse eval. |
+| 5. Optional Langfuse online evaluation | Not started. This runner does not read `LANGFUSE_PUBLIC_KEY` or `LANGFUSE_SECRET_KEY`. The app repo already has its own Langfuse eval. |
 | 6. CI/CD regression gates | Not started. |
 | 7. Documentation and reproducible demo | Partial. The 2026-12-03 spice-shop run is in the README and `docs/index.html`: 4/4, fact coverage 1.00, RAGAS similarity 1.00, BLEU 1.00. Pages still has to be switched on for the `docs` folder. No retail run is saved. |
 

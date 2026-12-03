@@ -3,18 +3,23 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
 from typing import Any, Callable, Dict, List
 
 import requests
+from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parents[1]
+OPENAI_CHAT_URL = "https://api.openai.com/v1/chat/completions"
+DEEPSEEK_CHAT_URL = "https://api.deepseek.com/chat/completions"
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from rag_agent_evals.dataset import load_dataset
+from rag_agent_evals.judge import judge_answer
 from rag_agent_evals.offline.ragas_eval import ragas_loader_note, retrieved_texts, score_against_reference
 from rag_agent_evals.scoring import question_cost_eur, score_item, summarize
 
@@ -52,7 +57,7 @@ def _timed(call: Callable[[], Dict[str, Any]]) -> tuple[Dict[str, Any], float]:
     return payload, round((time.perf_counter() - started) * 1000, 1)
 
 
-def run_eval(base_url: str, chat_path: str, provider: str | None, dataset_path: str | Path, limit: int | None, agent: str = "http", spice_shop_root: Path | None = None) -> Dict[str, Any]:
+def run_eval(base_url: str, chat_path: str, provider: str | None, dataset_path: str | Path, limit: int | None, agent: str = "http", spice_shop_root: Path | None = None, judge: bool = False, complete: Callable[[str], str] | None = None) -> Dict[str, Any]:
     dataset = load_dataset(dataset_path)
     if limit is not None:
         dataset = dataset[:limit]
@@ -70,20 +75,103 @@ def run_eval(base_url: str, chat_path: str, provider: str | None, dataset_path: 
         row = score_item(item, answer_payload["answer"], answer_payload, agent=agent)
         row["latency_ms"] = latency_ms
         row["cost_eur"] = question_cost_eur(answer_payload)
+        contexts = retrieved_texts(answer_payload)
         row["ragas"] = score_against_reference(
             response=row["answer"],
             reference=str(item.get("expected_answer") or ""),
-            retrieved_contexts=retrieved_texts(answer_payload),
+            retrieved_contexts=contexts,
         )
+        if judge:
+            row["judge"] = _judge_row(item, row["answer"], contexts, complete)
         items.append(row)
 
-    return summarize(
+    report = summarize(
         agent=agent,
         base_url=None if agent == "spice-shop" else base_url,
         provider=provider,
         items=items,
         ragas_loader_note=ragas_loader_note(),
     )
+    judge_providers = {
+        str(row["judge"]["provider"])
+        for row in items
+        if isinstance(row.get("judge"), dict) and row["judge"].get("provider")
+    }
+    if len(judge_providers) == 1:
+        report["judge_provider"] = judge_providers.pop()
+    return report
+
+
+def _judge_row(item: Dict[str, Any], answer: str, contexts: List[str], complete: Callable[[str], str] | None) -> Dict[str, Any]:
+    chosen = None if complete is not None else _judge_target()
+    if complete is None and chosen is None:
+        return {
+            "skipped": "No judge API key is set. Set DEEPSEEK_API_KEY or OPENAI_API_KEY. The judge was not called."
+        }
+    if complete is None and chosen is not None and chosen[0] not in {"deepseek", "openai"}:
+        return {"skipped": f"Judge provider {chosen[0]} is not supported. Use deepseek or openai. The judge was not called."}
+    if complete is None and chosen is not None:
+        _provider_name, url, key_name, model = chosen
+        if not os.environ.get(key_name, "").strip():
+            return {"skipped": f"{key_name} is not set. The judge was not called."}
+
+        def complete(prompt: str, url: str = url, key_name: str = key_name, model: str = model) -> str:
+            return _chat_complete(url, key_name, model, prompt)
+
+    judged = judge_answer(
+        question=str(item.get("question") or ""),
+        expected=str(item.get("expected_answer") or ""),
+        answer=answer,
+        contexts=contexts,
+        complete=complete,
+    )
+    if chosen is not None:
+        judged["provider"] = chosen[0]
+        judged["model"] = chosen[3]
+    return judged
+
+
+def _judge_target() -> tuple[str, str, str, str] | None:
+    """Pick the judge model from JUDGE_PROVIDER, or from whichever API key is set."""
+    provider = os.environ.get("JUDGE_PROVIDER", "").strip().lower()
+    has_deepseek = bool(os.environ.get("DEEPSEEK_API_KEY", "").strip())
+    has_openai = bool(os.environ.get("OPENAI_API_KEY", "").strip())
+    if not provider:
+        if has_deepseek and not has_openai:
+            provider = "deepseek"
+        elif has_openai:
+            provider = "openai"
+        else:
+            return None
+    model_override = os.environ.get("JUDGE_MODEL", "").strip()
+    if provider == "deepseek":
+        return provider, DEEPSEEK_CHAT_URL, "DEEPSEEK_API_KEY", model_override or "deepseek-chat"
+    if provider == "openai":
+        return provider, OPENAI_CHAT_URL, "OPENAI_API_KEY", model_override or "gpt-4o-mini"
+    return provider, "", "", model_override
+
+
+def _chat_complete(url: str, key_name: str, model: str, prompt: str) -> str:
+    key = os.environ.get(key_name, "").strip()
+    if not key:
+        raise RuntimeError(f"{key_name} is not set. The judge was not called.")
+    try:
+        response = requests.post(
+            url,
+            headers={"Authorization": f"Bearer {key}"},
+            json={
+                "model": model,
+                "temperature": 0,
+                "messages": [{"role": "user", "content": prompt}],
+            },
+            timeout=60,
+        )
+        response.raise_for_status()
+    except requests.RequestException as exc:
+        status = getattr(getattr(exc, "response", None), "status_code", None)
+        detail = f" HTTP {status}" if status else ""
+        raise RuntimeError(f"Judge call failed.{detail}") from exc
+    return str(response.json()["choices"][0]["message"]["content"])
 
 
 def parse_args() -> argparse.Namespace:
@@ -96,10 +184,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--dataset", default=None, help="Path to the JSON dataset")
     parser.add_argument("--limit", type=int, default=None, help="Optional limit for number of eval rows")
     parser.add_argument("--output", default="results.json", help="Path to write JSON results")
+    parser.add_argument("--judge", action="store_true", help="Score the rubric with an LLM. Does not change passed.")
     return parser.parse_args()
 
 
 def main() -> None:
+    load_dotenv(ROOT / ".env")
     args = parse_args()
     if args.dataset is None:
         args.dataset = (
@@ -116,6 +206,7 @@ def main() -> None:
         limit=args.limit,
         agent=args.agent,
         spice_shop_root=spice_root,
+        judge=args.judge,
     )
 
     output_path = Path(args.output)
@@ -133,6 +224,8 @@ def main() -> None:
         "average_cost_eur": results.get("average_cost_eur"),
         "average_ragas_similarity": results.get("average_ragas_similarity"),
         "average_ragas_bleu": results.get("average_ragas_bleu"),
+        "average_judge_score": results.get("average_judge_score"),
+        "judge_provider": results.get("judge_provider"),
         "output": str(output_path),
     }, ensure_ascii=False, indent=2))
 
