@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from rag_agent_evals.dataset import load_dataset
 from rag_agent_evals.offline.ragas_eval import score_against_reference
-from rag_agent_evals.scoring import facts_coverage, row_passed, score_item
+from rag_agent_evals.scoring import facts_coverage, question_cost_eur, row_passed, score_item
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -50,6 +50,11 @@ class ScoringTests(unittest.TestCase):
             score = facts_coverage(item["expected_answer"], item["required_facts"], item["fact_matches"])
             self.assertEqual(score, 1.0, item["id"])
 
+    def test_cost_comes_only_from_the_payload(self) -> None:
+        self.assertIsNone(question_cost_eur({}))
+        self.assertIsNone(question_cost_eur({"cost_usd": 0.002}))
+        self.assertEqual(question_cost_eur({"cost_eur": 0.002}), 0.002)
+
     def test_empty_facts_score_as_covered(self) -> None:
         self.assertEqual(facts_coverage("anything", []), 1.0)
 
@@ -89,6 +94,9 @@ class ScoringTests(unittest.TestCase):
             call.assert_called_once()
         self.assertEqual(report["passed"], 1)
         self.assertEqual(report["pass_rate"], 1.0)
+        self.assertIsInstance(report["results"][0]["latency_ms"], float)
+        self.assertIsNone(report["results"][0]["cost_eur"])
+        self.assertIsNone(report["average_cost_eur"])
         self.assertEqual(report["results"][0]["facts_coverage"], 1.0)
         self.assertNotIn("correctness", report["results"][0])
         ragas = report["results"][0]["ragas"]

@@ -4,8 +4,9 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Callable, Dict, List
 
 import requests
 
@@ -15,7 +16,7 @@ if str(ROOT) not in sys.path:
 
 from rag_agent_evals.dataset import load_dataset
 from rag_agent_evals.offline.ragas_eval import ragas_loader_note, retrieved_texts, score_against_reference
-from rag_agent_evals.scoring import score_item, summarize
+from rag_agent_evals.scoring import question_cost_eur, score_item, summarize
 
 
 def call_spice_shop(root: Path, query: str) -> Dict[str, Any]:
@@ -41,7 +42,14 @@ def call_agent(base_url: str, chat_path: str, query: str, provider: str | None =
         "sources": data.get("sources", []),
         "tool_info": data.get("tool_info", ""),
         "guardrail": data.get("guardrail", {"blocked": False}),
+        "cost_eur": data.get("cost_eur"),
     }
+
+
+def _timed(call: Callable[[], Dict[str, Any]]) -> tuple[Dict[str, Any], float]:
+    started = time.perf_counter()
+    payload = call()
+    return payload, round((time.perf_counter() - started) * 1000, 1)
 
 
 def run_eval(base_url: str, chat_path: str, provider: str | None, dataset_path: str | Path, limit: int | None, agent: str = "http", spice_shop_root: Path | None = None) -> Dict[str, Any]:
@@ -54,10 +62,14 @@ def run_eval(base_url: str, chat_path: str, provider: str | None, dataset_path: 
         if agent == "spice-shop":
             if spice_shop_root is None:
                 raise SystemExit("spice-shop eval needs --spice-shop-root")
-            answer_payload = call_spice_shop(spice_shop_root, item["question"])
+            answer_payload, latency_ms = _timed(lambda: call_spice_shop(spice_shop_root, item["question"]))
         else:
-            answer_payload = call_agent(base_url, chat_path, item["question"], provider=provider)
+            answer_payload, latency_ms = _timed(
+                lambda: call_agent(base_url, chat_path, item["question"], provider=provider)
+            )
         row = score_item(item, answer_payload["answer"], answer_payload, agent=agent)
+        row["latency_ms"] = latency_ms
+        row["cost_eur"] = question_cost_eur(answer_payload)
         row["ragas"] = score_against_reference(
             response=row["answer"],
             reference=str(item.get("expected_answer") or ""),
@@ -117,6 +129,8 @@ def main() -> None:
         "passed": results["passed"],
         "pass_rate": results["pass_rate"],
         "average_facts_coverage": results["average_facts_coverage"],
+        "average_latency_ms": results.get("average_latency_ms"),
+        "average_cost_eur": results.get("average_cost_eur"),
         "average_ragas_similarity": results.get("average_ragas_similarity"),
         "average_ragas_bleu": results.get("average_ragas_bleu"),
         "output": str(output_path),

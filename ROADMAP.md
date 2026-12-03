@@ -10,9 +10,10 @@ Add the skill to the CV only after the item is pushed.
 
 ## 1. Publish results (priority: high)
 Proves: evaluation with real numbers.
-- [ ] Run `scripts/run_eval.py` against the retail agent for each provider and retrieval mode.
-- [ ] Results table in the README: fact coverage, pass rate, latency, cost per question.
-Done when: the README shows a dated results table.
+- [x] Dated README table for the spice-shop run on 2026-12-03: fact coverage, pass rate, client latency. Cost is in euros and is empty because that API returns no `cost_eur`.
+- [ ] Run `scripts/run_eval.py` against the retail agent for each provider and retrieval mode. `/chat` ignores `provider` and has no retrieval-mode field, so those rows are blocked on the agent.
+- [ ] Fill cost per question in euros only from a `cost_eur` field on the response. Do not estimate it, and do not convert a dollar amount.
+Done when: the README shows a dated results table. The spice-shop row is there. The retail rows are not.
 
 ## 2. LLM-as-judge (priority: high)
 Proves: LLM-as-judge, rubric scoring.

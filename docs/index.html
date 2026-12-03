@@ -23,6 +23,8 @@
         <th>Fact coverage</th>
         <th>RAGAS similarity</th>
         <th>RAGAS BLEU</th>
+        <th>Latency</th>
+        <th>Cost (EUR)</th>
       </tr>
     </thead>
     <tbody>
@@ -33,9 +35,11 @@
         <td>1.00</td>
         <td>1.00</td>
         <td>1.00</td>
+        <td>1657 ms first, then under 1 ms</td>
+        <td>not returned</td>
       </tr>
     </tbody>
   </table>
-  <p>The retail clothing agent has no saved run. Faithfulness, context precision, and context recall were not scored, because the run returned no retrieved chunk text.</p>
+  <p>Latency is the client round trip. The first question loads the demo bills. Cost is in euros and is empty because the invoice API returns no euro amount. The retail clothing agent has no saved run. Faithfulness, context precision, and context recall were not scored, because the run returned no retrieved chunk text.</p>
 </body>
 </html>

@@ -140,11 +140,11 @@ Each item includes:
 
 Spice-shop invoice agent, 3 December 2026. The runner called `eval_api.answer` in the local spice-shop repo. It did not call a model and it did not call `http://localhost:8000`.
 
-| Agent | Date | Questions | Passed | Fact coverage | RAGAS similarity | RAGAS BLEU |
-| --- | --- | --- | --- | --- | --- | --- |
-| spice-shop | 2026-12-03 | 4 | 4 | 1.00 | 1.00 | 1.00 |
+| Agent | Date | Questions | Passed | Fact coverage | RAGAS similarity | RAGAS BLEU | Latency | Cost (EUR) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| spice-shop | 2026-12-03 | 4 | 4 | 1.00 | 1.00 | 1.00 | 1657 ms on the first question, then under 1 ms | not returned |
 
-The retail clothing agent has no saved run. Faithfulness, context precision, and context recall were not scored: this run returned no retrieved chunk text.
+Latency is the client round trip. The first question loads the demo bills. Cost is in euros and is empty because the invoice API returns no euro amount. A dollar figure is not converted or relabelled. The retail clothing agent has no saved run: `/chat` ignores `provider` and has no retrieval-mode field, and it was not running for this table. Faithfulness, context precision, and context recall were not scored.
 
 The same run calls RAGAS `NonLLMStringSimilarity` and `BleuScore` on the reply and `expected_answer`. Those values sit under `ragas` and do not decide `passed`. Faithfulness, context precision, and context recall are skipped: the chat response has no chunk text, and those metrics need a judge model.
 

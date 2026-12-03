@@ -69,6 +69,14 @@ def score_item(item: dict[str, Any], answer: str, answer_payload: dict[str, Any]
     }
 
 
+def question_cost_eur(payload: dict[str, Any]) -> float | None:
+    """Use a euro cost the agent returned. Do not convert dollars or estimate from tokens."""
+    value = payload.get("cost_eur")
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return round(float(value), 6)
+    return None
+
+
 def summarize(
     *,
     agent: str,
@@ -94,10 +102,23 @@ def summarize(
     if similarity is not None or bleu is not None:
         report["average_ragas_similarity"] = similarity
         report["average_ragas_bleu"] = bleu
+    report["average_latency_ms"] = _numeric_average(items, "latency_ms")
+    report["average_cost_eur"] = _numeric_average(items, "cost_eur")
     if ragas_loader_note:
         report["ragas_loader_note"] = ragas_loader_note
     report["results"] = items
     return report
+
+
+def _numeric_average(items: list[dict[str, Any]], field: str) -> float | None:
+    values = []
+    for row in items:
+        value = row.get(field)
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            values.append(float(value))
+    if len(values) != len(items) or not values:
+        return None
+    return round(sum(values) / len(values), 4)
 
 
 def _ragas_average(items: list[dict[str, Any]], field: str) -> float | None:
