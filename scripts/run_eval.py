@@ -14,7 +14,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from rag_agent_evals.dataset import load_dataset
-from rag_agent_evals.offline.ragas_eval import retrieved_texts, score_against_reference
+from rag_agent_evals.offline.ragas_eval import ragas_loader_note, retrieved_texts, score_against_reference
 from rag_agent_evals.scoring import score_item, summarize
 
 
@@ -65,7 +65,13 @@ def run_eval(base_url: str, chat_path: str, provider: str | None, dataset_path: 
         )
         items.append(row)
 
-    return summarize(agent=agent, base_url=base_url, provider=provider, items=items)
+    return summarize(
+        agent=agent,
+        base_url=None if agent == "spice-shop" else base_url,
+        provider=provider,
+        items=items,
+        ragas_loader_note=ragas_loader_note(),
+    )
 
 
 def parse_args() -> argparse.Namespace:

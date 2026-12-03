@@ -136,6 +136,9 @@ class ScoringTests(unittest.TestCase):
                     )
             http.assert_not_called()
         self.assertEqual(report["agent"], "spice-shop")
+        self.assertIsNone(report["base_url"])
+        self.assertNotIn("loader_note", report["results"][0]["ragas"])
+        self.assertIn("chunk text", report["results"][0]["ragas"]["skipped"][0]["reason"])
         self.assertTrue(report["results"][0]["passed"])
 
 

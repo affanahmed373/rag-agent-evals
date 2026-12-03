@@ -72,9 +72,10 @@ def score_item(item: dict[str, Any], answer: str, answer_payload: dict[str, Any]
 def summarize(
     *,
     agent: str,
-    base_url: str,
+    base_url: str | None,
     provider: str | None,
     items: list[dict[str, Any]],
+    ragas_loader_note: str | None = None,
 ) -> dict[str, Any]:
     count = len(items)
     passed = sum(1 for row in items if row["passed"])
@@ -87,13 +88,15 @@ def summarize(
         "passed": passed,
         "pass_rate": round(passed / count, 2) if count else 0.0,
         "average_facts_coverage": round(average, 2),
-        "results": items,
     }
     similarity = _ragas_average(items, "non_llm_string_similarity")
     bleu = _ragas_average(items, "bleu_score")
     if similarity is not None or bleu is not None:
         report["average_ragas_similarity"] = similarity
         report["average_ragas_bleu"] = bleu
+    if ragas_loader_note:
+        report["ragas_loader_note"] = ragas_loader_note
+    report["results"] = items
     return report
 
 

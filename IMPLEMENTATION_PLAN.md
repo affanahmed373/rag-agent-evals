@@ -49,7 +49,7 @@ No tests existed before phase 1. No results table is published. No judge, CI gat
 | 4. Security and governance evaluation | Not started. Guardrail `blocked` is stored and not yet asserted. |
 | 5. Optional Langfuse online evaluation | Not started. Keys in `.env.example` are unused here. The app repo already has its own Langfuse eval. |
 | 6. CI/CD regression gates | Not started. |
-| 7. Documentation and reproducible demo | Partial. Hosting is decided: GitHub Pages for the static offline report, Langfuse Cloud for online traces. Pages is not enabled. No dated results table, because no run has been saved. |
+| 7. Documentation and reproducible demo | Partial. The 2026-12-03 spice-shop run is in the README and `docs/index.html`: 4/4, fact coverage 1.00, RAGAS similarity 1.00, BLEU 1.00. Pages still has to be switched on for the `docs` folder. No retail run is saved. |
 
 ## Phase 1 — schemas and datasets
 

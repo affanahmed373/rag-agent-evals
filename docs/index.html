@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RAG agent eval results</title>
+  <style>
+    body { font-family: Georgia, serif; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid #ccc; }
+    th { font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>RAG agent eval results</h1>
+  <p>Offline score for the spice-shop invoice agent on 3 December 2026. The run called the local invoice API. It did not call a model.</p>
+  <table>
+    <thead>
+      <tr>
+        <th>Agent</th>
+        <th>Questions</th>
+        <th>Passed</th>
+        <th>Fact coverage</th>
+        <th>RAGAS similarity</th>
+        <th>RAGAS BLEU</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>spice-shop</td>
+        <td>4</td>
+        <td>4</td>
+        <td>1.00</td>
+        <td>1.00</td>
+        <td>1.00</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>The retail clothing agent has no saved run. Faithfulness, context precision, and context recall were not scored, because the run returned no retrieved chunk text.</p>
+</body>
+</html>

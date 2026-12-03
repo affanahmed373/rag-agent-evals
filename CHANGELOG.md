@@ -4,6 +4,7 @@ A record of this eval repo. Scores below were produced by a local run of the RAG
 
 ## 2026-12-03
 
+- Published the spice-shop run from 3 December 2026 in the README and `docs/index.html`: 4 questions, 4 passed, fact coverage 1.00, RAGAS similarity 1.00, BLEU 1.00. The retail agent has no saved run. A spice-shop report no longer claims it called `http://localhost:8000`.
 - Documented hosting. GitHub Pages will serve the static offline report and will not hold API keys. The page is not enabled until a real run exists. Online traces stay in Langfuse Cloud. This repo does not add Vercel, Grafana, Gradio, or Streamlit.
 - Split the repo into `offline/` and `online/`. The golden questions and the rubric moved from `data/` to `offline/data/`. `online/` holds no dataset. Governance guardrails stay in `ai-governance-gateway`.
 - The offline runner now also calls RAGAS 0.4.4 `NonLLMStringSimilarity` and `BleuScore`, comparing the agent reply with `expected_answer`. An identical pair scores 1.0 on both. A different reply scores below that. These numbers are stored under `ragas` and do not change `passed`.

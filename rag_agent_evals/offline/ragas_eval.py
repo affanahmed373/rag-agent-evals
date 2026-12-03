@@ -5,7 +5,7 @@ import types
 from typing import Any
 
 CONTEXT_METRICS = ("faithfulness", "context_precision", "context_recall")
-_NO_TEXT = "The agent response has source ids only, so this metric is not scored."
+_NO_TEXT = "No retrieved chunk text was returned, so this metric is not scored."
 _NEEDS_JUDGE = "Chunk text is present. This metric needs an LLM judge and is not called on the offline run."
 
 _metrics: tuple[Any, Any, str | None] | None = None
@@ -35,7 +35,7 @@ def score_against_reference(
             "skipped": skipped,
         }
 
-    similarity_cls, bleu_cls, loader_note = _reference_metrics()
+    similarity_cls, bleu_cls, _loader_note = _reference_metrics()
     similarity = _value(similarity_cls, reference=reference, response=response)
     bleu = _value(bleu_cls, reference=reference, response=response)
     if similarity is None:
@@ -48,9 +48,14 @@ def score_against_reference(
         "retrieved_context_count": len(contexts),
         "skipped": skipped,
     }
-    if loader_note:
-        result["loader_note"] = loader_note
     return result
+
+
+def ragas_loader_note() -> str | None:
+    """Set after the first RAGAS score. Empty when the normal import worked."""
+    if _metrics is None:
+        return None
+    return _metrics[2]
 
 
 def retrieved_texts(payload: dict[str, Any]) -> list[str]:
@@ -88,7 +93,7 @@ def _reference_metrics() -> tuple[Any, Any, str | None]:
         from ragas.metrics.collections._string import NonLLMStringSimilarity
         _metrics = (NonLLMStringSimilarity, BleuScore, None)
         return _metrics
-    except ImportError:
+    except Exception as exc:
         _drop_modules("ragas")
         _drop_modules("datasets")
         stub = types.ModuleType("datasets")
@@ -97,7 +102,8 @@ def _reference_metrics() -> tuple[Any, Any, str | None]:
         from ragas.metrics.collections._bleu_score import BleuScore
         from ragas.metrics.collections._string import NonLLMStringSimilarity
         note = (
-            "Windows blocked the pandas DLL that Hugging Face datasets imports. "
+            "Hugging Face datasets did not import "
+            f"({type(exc).__name__}: {exc}). "
             "The RAGAS metric classes still ran after datasets was set to a placeholder."
         )
         _metrics = (NonLLMStringSimilarity, BleuScore, note)

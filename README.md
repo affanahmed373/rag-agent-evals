@@ -37,7 +37,7 @@ This makes the story clear:
 
 The public page for this repo is GitHub Pages. It serves a static HTML report built from a saved `results.json`. Pages does not run Python and has nowhere to put an API key, so a visitor cannot start an eval or spend a model key.
 
-The page is not enabled yet. It waits for one real run. The address will be `https://affanahmed373.github.io/rag-agent-evals/`. Until then, the only published description is this README, and it does not quote a pass rate.
+The report file is [docs/index.html](docs/index.html). Turn on GitHub Pages for this repo and set the source to the `docs` folder on `main`. The address is then `https://affanahmed373.github.io/rag-agent-evals/`. That setting is not on yet.
 
 Online scores stay in Langfuse Cloud, on traces the retail agent and the governance gateway already send. This repo does not host Langfuse, Grafana, or a Vercel app. Judge and Langfuse keys, when a later job needs them, stay in GitHub Actions secrets or in a local `.env`.
 
@@ -55,6 +55,8 @@ rag-agent-evals/
 │     ├─ spice_shop_golden_qa.json
 │     └─ rubric.yaml
 ├─ online/
+├─ docs/
+│  └─ index.html
 ├─ IMPLEMENTATION_PLAN.md
 ├─ rag_agent_evals/
 │  ├─ offline/
@@ -132,7 +134,17 @@ Each item includes:
 
 ## Metrics
 
-`scripts/run_eval.py` scores **facts coverage**: it checks whether each item's required facts appear in the agent's answer, marks a retail row as passed at 0.75 or above, and writes `results.json` with `passed` and `pass_rate`. It calls a running agent. This repository has no saved run, so no score is published here.
+`scripts/run_eval.py` scores **facts coverage**: it checks whether each item's required facts appear in the agent's answer, marks a retail row as passed at 0.75 or above, and writes `results.json` with `passed` and `pass_rate`. A spice-shop row passes only when the expected answer appears in the reply.
+
+## Results
+
+Spice-shop invoice agent, 3 December 2026. The runner called `eval_api.answer` in the local spice-shop repo. It did not call a model and it did not call `http://localhost:8000`.
+
+| Agent | Date | Questions | Passed | Fact coverage | RAGAS similarity | RAGAS BLEU |
+| --- | --- | --- | --- | --- | --- | --- |
+| spice-shop | 2026-12-03 | 4 | 4 | 1.00 | 1.00 | 1.00 |
+
+The retail clothing agent has no saved run. Faithfulness, context precision, and context recall were not scored: this run returned no retrieved chunk text.
 
 The same run calls RAGAS `NonLLMStringSimilarity` and `BleuScore` on the reply and `expected_answer`. Those values sit under `ragas` and do not decide `passed`. Faithfulness, context precision, and context recall are skipped: the chat response has no chunk text, and those metrics need a judge model.
 
