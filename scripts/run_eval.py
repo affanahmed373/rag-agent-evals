@@ -21,6 +21,7 @@ if str(ROOT) not in sys.path:
 from rag_agent_evals.dataset import load_dataset
 from rag_agent_evals.judge import judge_answer
 from rag_agent_evals.offline.ragas_eval import ragas_loader_note, retrieved_texts, score_against_reference
+from rag_agent_evals.report_html import write_report
 from rag_agent_evals.scoring import question_cost_eur, score_item, summarize
 
 
@@ -185,6 +186,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--limit", type=int, default=None, help="Optional limit for number of eval rows")
     parser.add_argument("--output", default="results.json", help="Path to write JSON results")
     parser.add_argument("--judge", action="store_true", help="Score the rubric with an LLM. Does not change passed.")
+    parser.add_argument("--html", default=None, help="Also write a static HTML report to this path")
     return parser.parse_args()
 
 
@@ -213,6 +215,8 @@ def main() -> None:
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with output_path.open("w", encoding="utf-8") as handle:
         json.dump(results, handle, ensure_ascii=False, indent=2)
+    if args.html:
+        write_report(results, args.html)
 
     print(json.dumps({
         "agent": results["agent"],
@@ -227,6 +231,7 @@ def main() -> None:
         "average_judge_score": results.get("average_judge_score"),
         "judge_provider": results.get("judge_provider"),
         "output": str(output_path),
+        "html": args.html,
     }, ensure_ascii=False, indent=2))
 
 

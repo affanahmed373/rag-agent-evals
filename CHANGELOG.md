@@ -4,7 +4,7 @@ A record of this eval repo. Scores below were produced by a local run of the RAG
 
 ## 2026-12-03
 
-- Roadmap item 2, in part. `--judge` scores the five rubric dimensions as 1, 3, or 5 and does not change `passed`. With only `DEEPSEEK_API_KEY` set, the CLI calls DeepSeek `deepseek-chat`. The spice-shop run scored 3.8 on average (correctness 5, groundedness 1, completeness 5, helpfulness 5, tone 3) and still passed 4/4. Groundedness is 1 because the invoice API returns no retrieved text. The agreement check on 15-20 hand-labelled answers is still open. Langfuse keys in `.env` are not read.
+- Roadmap item 2, in part. `--judge` scores the five rubric dimensions as 1, 3, or 5 and does not change `passed`. With only `DEEPSEEK_API_KEY` set, the CLI calls DeepSeek `deepseek-chat`. The spice-shop run scored 3.8 on average (correctness 5, groundedness 1, completeness 5, helpfulness 5, tone 3) and still passed 4/4. Groundedness is 1 because the invoice API returns no retrieved text. `docs/index.html` lists those scores and the gaps. Agreement stays unmeasured: 0 hand labels and 4 judged answers, below the 15-label minimum. Langfuse keys in `.env` are not read.
 - Cost is recorded in euros (`cost_eur`). A `cost_usd` value is ignored rather than relabelled.
 - Roadmap item 1, in part. The spice-shop table now includes client latency: 1321 ms on the first question, then under 1 ms. Cost is empty because the API returns no usage. Retail provider rows stay open.
 - Published the spice-shop run from 3 December 2026 in the README and `docs/index.html`: 4 questions, 4 passed, fact coverage 1.00, RAGAS similarity 1.00, BLEU 1.00. The retail agent has no saved run. A spice-shop report no longer claims it called `http://localhost:8000`.

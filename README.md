@@ -110,6 +110,8 @@ The same runner scores `spice-shop-invoice-agent` through its Python API. Answer
 python scripts/run_eval.py --agent spice-shop --spice-shop-root ../spice-shop-invoice-agent
 ```
 
+Add `--judge --html docs/index.html` to score the rubric and refresh the local page. The page is a static file. It is not a server.
+
 The golden set is `offline/data/spice_shop_golden_qa.json`. A row passes only when `expected_answer` appears in the reply. Run this with the spice shop's dependencies installed (`pdfplumber`, `pydantic`, and the rest of that project).
 
 ## What is evaluated
@@ -156,7 +158,7 @@ Phrases for shipping, returns, payment, and the size guide are the words in thos
 
 `offline/data/rubric.yaml` lists correctness, groundedness, completeness, helpfulness, and tone. `python scripts/run_eval.py --judge` asks a model to score each one as 1, 3, or 5. Those scores are stored under `judge` and do not change `passed`. The CLI reads `.env`. If `JUDGE_PROVIDER` is unset and `DEEPSEEK_API_KEY` is the only judge key, the call goes to DeepSeek `deepseek-chat`. An OpenAI key uses `gpt-4o-mini`. With neither key the judge is skipped and no model is called.
 
-On 3 December 2026 the spice-shop set was scored with DeepSeek `deepseek-chat`. All 4 rows still passed. The average judge score was 3.8: correctness 5, groundedness 1, completeness 5, helpfulness 5, tone 3 on every question. Groundedness is 1 because that API returns no retrieved text. Judge agreement on hand-labelled answers is not measured yet. `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` are not read by this runner.
+On 3 December 2026 the spice-shop set was scored with DeepSeek `deepseek-chat`. All 4 rows still passed. The average judge score was 3.8: correctness 5, groundedness 1, completeness 5, helpfulness 5, tone 3 on every question. Groundedness is 1 because that API returns no retrieved text. Open `docs/index.html` for the per-question scores. Judge agreement is not measured: the report has 0 hand labels and 4 judged answers, and the check needs 15 to 20 hand-labelled answers. `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` are not read by this runner.
 
 `--provider` is sent on the request body. The current retail `/chat` schema reads `query` only, so that flag does not select a model until the agent accepts it. The response used here is `answer`, `sources`, `tool_info`, and `guardrail`. Latency, token counts, cost, model name, and retrieved chunk text are not on that response, so this repo does not report them.
 

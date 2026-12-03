@@ -18,7 +18,7 @@ Done when: the README shows a dated results table. The spice-shop row is there. 
 ## 2. LLM-as-judge (priority: high)
 Proves: LLM-as-judge, rubric scoring.
 - [x] Implement the judge from `offline/data/rubric.yaml` (correctness, groundedness, completeness, helpfulness, tone). `python scripts/run_eval.py --judge` calls it. Scores use only 1, 3, or 5 and do not change `passed`. The 2026-12-03 spice-shop run used DeepSeek `deepseek-chat` and scored 3.8 on average. Groundedness was 1 on every row because that API returns no retrieved text. Pass stayed 4/4.
-- [ ] Check judge agreement on 15-20 hand-labelled answers and report it.
+- [ ] Check judge agreement on 15-20 hand-labelled answers and report it. The calculator returns no rate under 15 labels. The current spice-shop file has 0 hand labels and 4 judged answers.
 
 ## 3. RAGAS + promptfoo / DeepEval (priority: medium)
 Proves: standard eval tooling, regression testing.
